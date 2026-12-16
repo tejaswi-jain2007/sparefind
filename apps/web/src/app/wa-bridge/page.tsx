@@ -319,9 +319,9 @@ export default function WaBridgePage() {
               </div>
 
               <div className="flex gap-1 overflow-x-auto border-t border-white/10 bg-zinc-950 px-2.5 py-1.5">
-                {buyerQuickChips.map((chip) => (
+                {buyerQuickChips.map((chip, idx) => (
                   <button
-                    key={chip}
+                    key={`${chip}-${idx}`}
                     type="button"
                     onClick={() => void sendBuyerText(chip)}
                     className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 transition hover:scale-105 hover:bg-emerald-500/20"
@@ -464,9 +464,9 @@ export default function WaBridgePage() {
               </div>
 
               <div className="flex gap-1 overflow-x-auto border-t border-white/10 bg-zinc-950 px-2.5 py-1.5">
-                {sellerQuickChips.map((chip) => (
+                {sellerQuickChips.map((chip, idx) => (
                   <button
-                    key={chip}
+                    key={`${chip}-${idx}`}
                     type="button"
                     onClick={() => void sendSellerText(chip)}
                     className="shrink-0 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-300 transition hover:scale-105 hover:bg-cyan-500/20"
