@@ -129,6 +129,13 @@ Sign in at **`/login`** (the 6-digit dev OTP is displayed right on screen when `
 
 ---
 
+## Documentation
+
+- **[Product Requirements Document (PRD)](docs/PRD.md)** — Vision, personas, user journeys, functional requirements, and pilot metrics.
+- **[Technical Requirements Document (TRD)](docs/TRD.md)** — Monorepo architecture, 13-table PostgreSQL schema, matching algorithm, security, and API specs.
+
+---
+
 ## License
 
 Built by **Tejaswi Jain**.
