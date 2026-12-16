@@ -36,6 +36,8 @@ export default function WaBridgePage() {
   >("idle");
   const [buyerTyping, setBuyerTyping] = useState(false);
   const [sellerTyping, setSellerTyping] = useState(false);
+  const [mobileTab, setMobileTab] = useState<"buyer" | "seller">("buyer");
+  const [sellerUnread, setSellerUnread] = useState(0);
 
   const [lastRequestNum, setLastRequestNum] = useState<string | null>(null);
   const [broadcastCount, setBroadcastCount] = useState(0);
@@ -105,6 +107,7 @@ export default function WaBridgePage() {
     }
     if (data.broadcast?.dispatched?.length) {
       setRelayDirection("to_sellers");
+      setSellerUnread((u) => u + data.broadcast.dispatched.length);
       setBroadcastCount((c) => c + data.broadcast.dispatched.length);
       const alerts: ChatMsg[] = data.broadcast.dispatched.map(
         (d: { sellerName: string; distanceKm: number; message: string }) => ({
@@ -253,10 +256,48 @@ export default function WaBridgePage() {
           </div>
         </div>
 
+        {/* Mobile Phone Switcher Tabs (< lg) */}
+        <div className="mt-6 grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-zinc-950 p-1.5 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileTab("buyer")}
+            className={`rounded-xl py-2 text-xs font-bold transition ${
+              mobileTab === "buyer"
+                ? "bg-emerald-400 text-black"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            Needy Buyer Phone
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileTab("seller");
+              setSellerUnread(0);
+            }}
+            className={`relative rounded-xl py-2 text-xs font-bold transition ${
+              mobileTab === "seller"
+                ? "bg-cyan-400 text-black"
+                : "text-zinc-400 hover:text-white"
+            }`}
+          >
+            Dealer Phone
+            {sellerUnread > 0 && mobileTab !== "seller" && (
+              <span className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] text-white">
+                {sellerUnread}
+              </span>
+            )}
+          </button>
+        </div>
+
         {/* Dual Slim iPhone 15 Pro Simulators + Animated 5km Relay */}
-        <div className="mt-8 flex flex-col items-center justify-center gap-6 lg:flex-row lg:items-center lg:gap-4">
+        <div className="mt-6 flex flex-col items-center justify-center gap-6 lg:mt-8 lg:flex-row lg:items-center lg:gap-4">
           {/* PHONE 1: BUYER */}
-          <div className="relative flex w-[300px] shrink-0 flex-col rounded-[3rem] border-[8px] border-zinc-800 bg-black shadow-2xl ring-1 ring-white/15">
+          <div
+            className={`relative w-full max-w-[300px] shrink-0 flex-col rounded-[3rem] border-[8px] border-zinc-800 bg-black shadow-2xl ring-1 ring-white/15 ${
+              mobileTab === "buyer" ? "flex" : "hidden lg:flex"
+            }`}
+          >
             <div className="absolute -left-[11px] top-24 h-8 w-[3px] rounded-l bg-zinc-700" />
             <div className="absolute -left-[11px] top-36 h-12 w-[3px] rounded-l bg-zinc-700" />
             <div className="absolute -right-[11px] top-28 h-14 w-[3px] rounded-r bg-zinc-700" />
@@ -398,7 +439,11 @@ export default function WaBridgePage() {
           </div>
 
           {/* PHONE 2: NEARBY DEALER */}
-          <div className="relative flex w-[300px] shrink-0 flex-col rounded-[3rem] border-[8px] border-zinc-800 bg-black shadow-2xl ring-1 ring-white/15">
+          <div
+            className={`relative w-full max-w-[300px] shrink-0 flex-col rounded-[3rem] border-[8px] border-zinc-800 bg-black shadow-2xl ring-1 ring-white/15 ${
+              mobileTab === "seller" ? "flex" : "hidden lg:flex"
+            }`}
+          >
             <div className="absolute -left-[11px] top-24 h-8 w-[3px] rounded-l bg-zinc-700" />
             <div className="absolute -left-[11px] top-36 h-12 w-[3px] rounded-l bg-zinc-700" />
             <div className="absolute -right-[11px] top-28 h-14 w-[3px] rounded-r bg-zinc-700" />
