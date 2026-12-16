@@ -91,7 +91,7 @@ export default function AdminSellersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-slate-100">
+    <div className="min-h-screen bg-transparent text-slate-100">
       <Navbar />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <div className="flex items-center justify-between">

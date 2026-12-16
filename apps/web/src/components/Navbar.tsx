@@ -83,6 +83,7 @@ export function Navbar() {
 
           <nav className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {navLink("/wa-bridge", t.nav.waBridge, true)}
+            {navLink("/wa-login", "WA Login")}
 
             <button
               type="button"

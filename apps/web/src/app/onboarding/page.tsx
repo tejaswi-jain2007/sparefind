@@ -72,7 +72,7 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-slate-100">
+    <div className="min-h-screen bg-transparent text-slate-100">
       <Navbar />
       <main className="mx-auto max-w-xl px-4 py-10">
         <div className="rounded-2xl border border-white/10 bg-zinc-950/90 text-slate-100 p-6 shadow-sm">

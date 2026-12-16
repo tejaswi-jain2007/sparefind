@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import {
   ArrowRightLeft,
   CheckCheck,
   QrCode,
   Radar,
-  RefreshCw,
   RotateCcw,
   Send,
-  Smartphone,
   Wifi,
   Zap,
 } from "lucide-react";
@@ -32,9 +31,11 @@ function nowTime() {
 export default function WaBridgePage() {
   const { t } = useLang();
   const [waStatus, setWaStatus] = useState<string>("checking");
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
-  const [showQrModal, setShowQrModal] = useState(false);
-  const [reconnecting, setReconnecting] = useState(false);
+  const [relayDirection, setRelayDirection] = useState<
+    "idle" | "to_sellers" | "to_buyer"
+  >("idle");
+  const [buyerTyping, setBuyerTyping] = useState(false);
+  const [sellerTyping, setSellerTyping] = useState(false);
 
   const [lastRequestNum, setLastRequestNum] = useState<string | null>(null);
   const [broadcastCount, setBroadcastCount] = useState(0);
@@ -64,44 +65,18 @@ export default function WaBridgePage() {
 
   useEffect(() => {
     buyerEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [buyerMsgs]);
+  }, [buyerMsgs, buyerTyping]);
 
   useEffect(() => {
     sellerEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [sellerMsgs]);
+  }, [sellerMsgs, sellerTyping]);
 
   useEffect(() => {
-    let active = true;
-    async function poll() {
-      try {
-        const res = await fetch("/api/wa/status");
-        const data = await res.json();
-        if (!active) return;
-        setWaStatus(data.baileys ?? "offline");
-        setQrDataUrl(data.qrDataUrl ?? null);
-      } catch {
-        if (active) setWaStatus("offline");
-      }
-    }
-    poll();
-    const timer = setInterval(poll, 4000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
+    fetch("/api/wa/status")
+      .then((r) => r.json())
+      .then((data) => setWaStatus(data.baileys ?? "offline"))
+      .catch(() => setWaStatus("offline"));
   }, []);
-
-  async function handleWhatsappLogin() {
-    setShowQrModal(true);
-    if (waStatus === "connected" || waStatus === "disconnected") {
-      setReconnecting(true);
-      try {
-        await fetch("/api/wa/status", { method: "POST" });
-      } finally {
-        setReconnecting(false);
-      }
-    }
-  }
 
   async function sendBuyerText(text: string) {
     if (!text.trim()) return;
@@ -109,6 +84,7 @@ export default function WaBridgePage() {
       ...prev,
       { sender: "user", text, time: nowTime() },
     ]);
+    setBuyerTyping(true);
 
     const res = await fetch("/api/wa/simulate", {
       method: "POST",
@@ -116,6 +92,7 @@ export default function WaBridgePage() {
       body: JSON.stringify({ from: buyerPhone, text }),
     });
     const data = await res.json();
+    setBuyerTyping(false);
 
     if (data.requestNumber) {
       setLastRequestNum(data.requestNumber);
@@ -127,6 +104,7 @@ export default function WaBridgePage() {
       ]);
     }
     if (data.broadcast?.dispatched?.length) {
+      setRelayDirection("to_sellers");
       setBroadcastCount((c) => c + data.broadcast.dispatched.length);
       const alerts: ChatMsg[] = data.broadcast.dispatched.map(
         (d: { sellerName: string; distanceKm: number; message: string }) => ({
@@ -136,6 +114,7 @@ export default function WaBridgePage() {
         })
       );
       setSellerMsgs((prev) => [...prev, ...alerts]);
+      setTimeout(() => setRelayDirection("idle"), 2200);
     }
   }
 
@@ -145,6 +124,7 @@ export default function WaBridgePage() {
       ...prev,
       { sender: "user", text, time: nowTime() },
     ]);
+    setSellerTyping(true);
 
     const res = await fetch("/api/wa/simulate", {
       method: "POST",
@@ -152,6 +132,7 @@ export default function WaBridgePage() {
       body: JSON.stringify({ from: sellerPhone, text }),
     });
     const data = await res.json();
+    setSellerTyping(false);
 
     if (data.reply) {
       setSellerMsgs((prev) => [
@@ -160,16 +141,19 @@ export default function WaBridgePage() {
       ]);
     }
     if (data.buyerNotified?.message) {
+      setRelayDirection("to_buyer");
       setBuyerMsgs((prev) => [
         ...prev,
         { sender: "bot", text: data.buyerNotified.message, time: nowTime() },
       ]);
+      setTimeout(() => setRelayDirection("idle"), 2200);
     }
   }
 
   function resetDemo() {
     setLastRequestNum(null);
     setBroadcastCount(0);
+    setRelayDirection("idle");
     setBuyerMsgs([
       {
         sender: "bot",
@@ -203,112 +187,44 @@ export default function WaBridgePage() {
   ];
 
   return (
-    <div className="relative min-h-screen bg-black text-zinc-100">
-      <div
-        className="pointer-events-none fixed inset-0 z-0"
-        style={{
-          backgroundImage:
-            "radial-gradient(circle at 15% 20%, rgba(16, 185, 129, 0.08), transparent 40%), radial-gradient(circle at 85% 80%, rgba(34, 211, 238, 0.08), transparent 40%)",
-        }}
-      />
-
+    <div className="min-h-screen bg-transparent text-zinc-100">
       <Navbar />
 
-      <main className="relative z-10 mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        {/* Top Control & WhatsApp Login Header */}
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-zinc-950/90 p-5 sm:flex-row sm:items-center">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
-                <ArrowRightLeft className="h-4 w-4" />
-              </span>
-              <div>
-                <h1 className="text-xl font-bold text-white sm:text-2xl">
-                  {t.waPage.title}
-                </h1>
-                <p className="text-xs text-zinc-400">
-                  {t.waPage.subtitle}
-                </p>
-              </div>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        {/* Simulator Header */}
+        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/15 bg-zinc-950/90 p-5 backdrop-blur-md sm:flex-row sm:items-center">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
+              <ArrowRightLeft className="h-5 w-5" />
+            </span>
+            <div>
+              <h1 className="text-xl font-bold text-white sm:text-2xl">
+                {t.waPage.title}
+              </h1>
+              <p className="text-xs text-zinc-400">{t.waPage.subtitle}</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${
-                waStatus === "connected"
-                  ? "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30"
-                  : waStatus === "qr_pending"
-                  ? "bg-cyan-500/15 text-cyan-300 ring-cyan-500/30"
-                  : "bg-red-500/15 text-red-300 ring-red-500/30"
-              }`}
+            <Link
+              href="/wa-login"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black px-3.5 py-2 text-xs font-semibold text-white hover:border-emerald-400"
             >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  waStatus === "connected"
-                    ? "animate-pulse bg-emerald-400"
-                    : waStatus === "qr_pending"
-                    ? "bg-cyan-400"
-                    : "bg-red-400"
-                }`}
-              />
-              Bot: {waStatus}
-            </span>
-
+              <QrCode className="h-4 w-4 text-emerald-400" />
+              WA Login ({waStatus})
+            </Link>
             <button
-              onClick={handleWhatsappLogin}
-              disabled={reconnecting}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2 text-xs font-bold text-black transition hover:bg-emerald-300 disabled:opacity-50"
+              onClick={resetDemo}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-black px-3.5 py-2 text-xs font-semibold text-zinc-300 hover:border-cyan-400 hover:text-white"
             >
-              <QrCode className="h-4 w-4" />
-              {waStatus === "connected"
-                ? "Switch / Reconnect WhatsApp"
-                : "WhatsApp Login (QR)"}
+              <RotateCcw className="h-3.5 w-3.5" /> Reset
             </button>
           </div>
         </div>
 
-        {/* QR Code Panel (shown when not connected or when user clicked Login) */}
-        {(showQrModal || waStatus !== "connected") && (
-          <div className="mt-4 flex flex-col items-center justify-between gap-4 rounded-2xl border border-cyan-500/30 bg-zinc-950/90 p-5 sm:flex-row">
-            <div>
-              <div className="flex items-center gap-2 text-sm font-bold text-cyan-300">
-                <Smartphone className="h-4 w-4" />
-                Connect Your Bot WhatsApp Number
-              </div>
-              <p className="mt-1 max-w-xl text-xs leading-relaxed text-zinc-400">
-                1. Open WhatsApp on your bot phone → <strong>Linked Devices</strong> →{" "}
-                <strong>Link a Device</strong>.<br />
-                2. Scan this QR code. Once connected, message this number from
-                any other phone!
-              </p>
-              {showQrModal && (
-                <button
-                  onClick={() => setShowQrModal(false)}
-                  className="mt-2 text-xs text-zinc-500 underline hover:text-zinc-300"
-                >
-                  Hide QR Panel
-                </button>
-              )}
-            </div>
-            {qrDataUrl ? (
-              <img
-                src={qrDataUrl}
-                alt="WhatsApp QR Code"
-                className="h-40 w-40 rounded-2xl border-4 border-white bg-white p-1"
-              />
-            ) : (
-              <div className="flex h-36 w-36 flex-col items-center justify-center rounded-2xl border border-white/10 bg-black text-center text-xs text-zinc-400">
-                <RefreshCw className="mb-2 h-5 w-5 animate-spin text-cyan-400" />
-                {waStatus === "connected" ? "Connected!" : "Loading QR..."}
-              </div>
-            )}
-          </div>
-        )}
-
         {/* Telemetry Strip */}
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-xl border border-white/10 bg-zinc-950/80 p-3.5">
+        <div className="mt-4 grid grid-cols-3 gap-3">
+          <div className="rounded-xl border border-white/10 bg-zinc-950/85 p-3.5 backdrop-blur-md">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
               <Radar className="h-3.5 w-3.5 text-cyan-400" />
               {t.waPage.radiusLabel}
@@ -317,7 +233,7 @@ export default function WaBridgePage() {
               5.0 km
             </div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-zinc-950/80 p-3.5">
+          <div className="rounded-xl border border-white/10 bg-zinc-950/85 p-3.5 backdrop-blur-md">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
               <Zap className="h-3.5 w-3.5 text-emerald-400" />
               {t.waPage.latestReqLabel}
@@ -326,7 +242,7 @@ export default function WaBridgePage() {
               {lastRequestNum ?? "—"}
             </div>
           </div>
-          <div className="rounded-xl border border-white/10 bg-zinc-950/80 p-3.5">
+          <div className="rounded-xl border border-white/10 bg-zinc-950/85 p-3.5 backdrop-blur-md">
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
               <Send className="h-3.5 w-3.5 text-cyan-400" />
               {t.waPage.alertsSentLabel}
@@ -335,35 +251,17 @@ export default function WaBridgePage() {
               {broadcastCount}
             </div>
           </div>
-          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-zinc-950/80 p-3.5">
-            <div>
-              <div className="text-[11px] font-medium text-zinc-400">
-                Simulator
-              </div>
-              <div className="mt-1 text-xs font-semibold text-zinc-200">
-                Live DB Mode
-              </div>
-            </div>
-            <button
-              onClick={resetDemo}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-black px-2.5 py-1.5 text-xs font-semibold text-zinc-300 hover:border-cyan-400 hover:text-white"
-            >
-              <RotateCcw className="h-3.5 w-3.5" /> Reset
-            </button>
-          </div>
         </div>
 
-        {/* Dual Slim iPhone 15 Pro Simulators */}
-        <div className="mt-8 flex flex-wrap items-start justify-center gap-10">
+        {/* Dual Slim iPhone 15 Pro Simulators + Animated 5km Relay */}
+        <div className="mt-8 flex flex-col items-center justify-center gap-6 lg:flex-row lg:items-center lg:gap-4">
           {/* PHONE 1: BUYER */}
-          <div className="relative mx-auto flex w-[300px] flex-col rounded-[3rem] border-[8px] border-zinc-800 bg-black shadow-2xl ring-1 ring-white/15">
-            {/* Side hardware buttons */}
+          <div className="relative flex w-[300px] shrink-0 flex-col rounded-[3rem] border-[8px] border-zinc-800 bg-black shadow-2xl ring-1 ring-white/15">
             <div className="absolute -left-[11px] top-24 h-8 w-[3px] rounded-l bg-zinc-700" />
             <div className="absolute -left-[11px] top-36 h-12 w-[3px] rounded-l bg-zinc-700" />
             <div className="absolute -right-[11px] top-28 h-14 w-[3px] rounded-r bg-zinc-700" />
 
             <div className="flex flex-col overflow-hidden rounded-[2.45rem] bg-black">
-              {/* Dynamic Island + Status Bar */}
               <div className="flex items-center justify-between bg-zinc-950 px-5 pb-2 pt-3 text-[10px] font-semibold text-zinc-200">
                 <span>9:41</span>
                 <div className="h-5 w-22 rounded-full bg-black ring-1 ring-zinc-800" />
@@ -372,7 +270,6 @@ export default function WaBridgePage() {
                 </span>
               </div>
 
-              {/* WhatsApp Header */}
               <div className="flex items-center justify-between border-b border-white/10 bg-[#075e54]/90 px-3 py-2 text-white">
                 <div className="flex items-center gap-2">
                   <div className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-400 text-[11px] font-bold text-black">
@@ -382,7 +279,9 @@ export default function WaBridgePage() {
                     <div className="text-xs font-bold leading-tight">
                       Needy Buyer
                     </div>
-                    <div className="text-[9px] text-emerald-200">online</div>
+                    <div className="text-[9px] text-emerald-200">
+                      {buyerTyping ? "typing..." : "online"}
+                    </div>
                   </div>
                 </div>
                 <input
@@ -392,12 +291,11 @@ export default function WaBridgePage() {
                 />
               </div>
 
-              {/* Chat Wallpaper & Bubbles */}
               <div className="flex h-[410px] flex-col gap-2 overflow-y-auto bg-[#0b141a] p-3">
                 {buyerMsgs.map((m, i) => (
                   <div
                     key={i}
-                    className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-2.5 py-1.5 text-[11px] leading-snug shadow ${
+                    className={`animate-msg-pop max-w-[88%] whitespace-pre-wrap rounded-2xl px-2.5 py-1.5 text-[11px] leading-snug shadow ${
                       m.sender === "user"
                         ? "ml-auto rounded-tr-sm bg-[#005c4b] text-white"
                         : "rounded-tl-sm bg-[#202c33] text-zinc-100"
@@ -412,24 +310,27 @@ export default function WaBridgePage() {
                     </div>
                   </div>
                 ))}
+                {buyerTyping && (
+                  <div className="animate-msg-pop w-14 rounded-2xl bg-[#202c33] px-3 py-2 text-[11px] text-zinc-400">
+                    •••
+                  </div>
+                )}
                 <div ref={buyerEndRef} />
               </div>
 
-              {/* One-Click Quick Chips */}
               <div className="flex gap-1 overflow-x-auto border-t border-white/10 bg-zinc-950 px-2.5 py-1.5">
                 {buyerQuickChips.map((chip) => (
                   <button
                     key={chip}
                     type="button"
                     onClick={() => void sendBuyerText(chip)}
-                    className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+                    className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 transition hover:scale-105 hover:bg-emerald-500/20"
                   >
                     {chip}
                   </button>
                 ))}
               </div>
 
-              {/* Input Bar */}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -453,22 +354,56 @@ export default function WaBridgePage() {
                 </button>
               </form>
 
-              {/* iPhone Home Indicator */}
               <div className="flex justify-center bg-zinc-950 pb-2 pt-1">
                 <div className="h-1 w-24 rounded-full bg-zinc-700" />
               </div>
             </div>
           </div>
 
+          {/* CENTER ANIMATED 5KM BRIDGE RELAY */}
+          <div className="flex flex-col items-center justify-center px-2 py-3 text-center">
+            <div
+              className={`relative flex h-16 w-16 items-center justify-center rounded-full border transition-all duration-300 ${
+                relayDirection !== "idle"
+                  ? "scale-110 border-emerald-400 bg-emerald-500/20 shadow-lg shadow-emerald-500/30"
+                  : "border-white/15 bg-zinc-950/90"
+              }`}
+            >
+              <Radar
+                className={`h-7 w-7 ${
+                  relayDirection !== "idle"
+                    ? "animate-spin text-emerald-400"
+                    : "text-cyan-400"
+                }`}
+              />
+            </div>
+
+            <div className="mt-3 flex h-6 items-center justify-center">
+              {relayDirection === "to_sellers" && (
+                <span className="animate-pulse-travel font-mono text-[11px] font-bold text-emerald-400">
+                  5km Alert ━━▶
+                </span>
+              )}
+              {relayDirection === "to_buyer" && (
+                <span className="animate-pulse-travel font-mono text-[11px] font-bold text-cyan-400">
+                  ◀━━ Contact &amp; Map
+                </span>
+              )}
+              {relayDirection === "idle" && (
+                <span className="font-mono text-[10px] tracking-widest text-zinc-500">
+                  5KM BRIDGE
+                </span>
+              )}
+            </div>
+          </div>
+
           {/* PHONE 2: NEARBY DEALER */}
-          <div className="relative mx-auto flex w-[300px] flex-col rounded-[3rem] border-[8px] border-zinc-800 bg-black shadow-2xl ring-1 ring-white/15">
-            {/* Side hardware buttons */}
+          <div className="relative flex w-[300px] shrink-0 flex-col rounded-[3rem] border-[8px] border-zinc-800 bg-black shadow-2xl ring-1 ring-white/15">
             <div className="absolute -left-[11px] top-24 h-8 w-[3px] rounded-l bg-zinc-700" />
             <div className="absolute -left-[11px] top-36 h-12 w-[3px] rounded-l bg-zinc-700" />
             <div className="absolute -right-[11px] top-28 h-14 w-[3px] rounded-r bg-zinc-700" />
 
             <div className="flex flex-col overflow-hidden rounded-[2.45rem] bg-black">
-              {/* Dynamic Island + Status Bar */}
               <div className="flex items-center justify-between bg-zinc-950 px-5 pb-2 pt-3 text-[10px] font-semibold text-zinc-200">
                 <span>9:41</span>
                 <div className="h-5 w-22 rounded-full bg-black ring-1 ring-zinc-800" />
@@ -477,7 +412,6 @@ export default function WaBridgePage() {
                 </span>
               </div>
 
-              {/* WhatsApp Header */}
               <div className="flex items-center justify-between border-b border-white/10 bg-[#1f2c34] px-3 py-2 text-white">
                 <div className="flex items-center gap-2">
                   <div className="flex h-7 w-7 items-center justify-center rounded-full bg-cyan-400 text-[11px] font-bold text-black">
@@ -487,7 +421,9 @@ export default function WaBridgePage() {
                     <div className="text-xs font-bold leading-tight">
                       Nearby Dealer
                     </div>
-                    <div className="text-[9px] text-cyan-300">5 km radius</div>
+                    <div className="text-[9px] text-cyan-300">
+                      {sellerTyping ? "typing..." : "5 km radius"}
+                    </div>
                   </div>
                 </div>
                 <select
@@ -500,12 +436,11 @@ export default function WaBridgePage() {
                 </select>
               </div>
 
-              {/* Chat Wallpaper & Bubbles */}
               <div className="flex h-[410px] flex-col gap-2 overflow-y-auto bg-[#0b141a] p-3">
                 {sellerMsgs.map((m, i) => (
                   <div
                     key={i}
-                    className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-2.5 py-1.5 text-[11px] leading-snug shadow ${
+                    className={`animate-msg-pop max-w-[88%] whitespace-pre-wrap rounded-2xl px-2.5 py-1.5 text-[11px] leading-snug shadow ${
                       m.sender === "user"
                         ? "ml-auto rounded-tr-sm bg-[#005c4b] text-white"
                         : "rounded-tl-sm bg-[#202c33] text-zinc-100"
@@ -520,24 +455,27 @@ export default function WaBridgePage() {
                     </div>
                   </div>
                 ))}
+                {sellerTyping && (
+                  <div className="animate-msg-pop w-14 rounded-2xl bg-[#202c33] px-3 py-2 text-[11px] text-zinc-400">
+                    •••
+                  </div>
+                )}
                 <div ref={sellerEndRef} />
               </div>
 
-              {/* One-Click Quick Chips */}
               <div className="flex gap-1 overflow-x-auto border-t border-white/10 bg-zinc-950 px-2.5 py-1.5">
                 {sellerQuickChips.map((chip) => (
                   <button
                     key={chip}
                     type="button"
                     onClick={() => void sendSellerText(chip)}
-                    className="shrink-0 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-300 hover:bg-cyan-500/20"
+                    className="shrink-0 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-300 transition hover:scale-105 hover:bg-cyan-500/20"
                   >
                     {chip}
                   </button>
                 ))}
               </div>
 
-              {/* Input Bar */}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -561,7 +499,6 @@ export default function WaBridgePage() {
                 </button>
               </form>
 
-              {/* iPhone Home Indicator */}
               <div className="flex justify-center bg-zinc-950 pb-2 pt-1">
                 <div className="h-1 w-24 rounded-full bg-zinc-700" />
               </div>

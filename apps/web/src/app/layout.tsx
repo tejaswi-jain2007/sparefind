@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n";
+import { AmbientMechanical3D } from "@/components/three/AmbientMechanical3D";
 
 export const metadata: Metadata = {
   title: "SpareFind — Hyperlocal Emergency Spare Parts Network",
@@ -15,7 +16,10 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className="min-h-screen bg-black text-zinc-100 antialiased">
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider>
+          <AmbientMechanical3D />
+          <div className="relative z-10">{children}</div>
+        </LanguageProvider>
       </body>
     </html>
   );
