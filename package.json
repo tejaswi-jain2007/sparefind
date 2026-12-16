@@ -1,0 +1,18 @@
+{
+  "name": "sparefind",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev:web": "pnpm --filter @sparefind/web dev",
+    "dev:wa": "pnpm --filter @sparefind/wa-service dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "db:generate": "pnpm --filter @sparefind/db generate",
+    "db:migrate": "pnpm --filter @sparefind/db migrate",
+    "db:push": "pnpm --filter @sparefind/db push",
+    "db:seed": "pnpm --filter @sparefind/db seed"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}

@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: #000000;
+    color: #f4f4f5;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  textarea,
+  select {
+    background-color: #09090b;
+    color: #fafafa;
+    border-color: rgba(255, 255, 255, 0.16);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #71717a;
+  }
+}
