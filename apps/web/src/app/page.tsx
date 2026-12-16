@@ -32,9 +32,11 @@ export default function HomePage() {
       <header className="sticky top-0 z-30 border-b border-zinc-900 bg-black/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5 font-bold text-white">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-400 text-black">
-              <Wrench className="h-4 w-4" />
-            </span>
+            <img
+              src="/logo.png"
+              alt="SpareFind"
+              className="h-9 w-9 rounded-lg bg-white/95 object-contain p-0.5"
+            />
             <span className="tracking-tight">SpareFind</span>
           </Link>
 

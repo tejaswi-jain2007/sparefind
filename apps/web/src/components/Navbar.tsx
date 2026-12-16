@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookOpen, LogIn, LogOut, ShieldCheck, Wrench } from "lucide-react";
+import { BookOpen, LogIn, LogOut, ShieldCheck } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { LangSwitcher } from "@/components/LangSwitcher";
 import { GuideModal } from "@/components/GuideModal";
@@ -75,9 +75,11 @@ export function Navbar() {
       <header className="sticky top-0 z-30 border-b border-white/10 bg-black/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-2.5 font-bold text-white">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-400 to-emerald-400 text-black">
-              <Wrench className="h-4 w-4" />
-            </span>
+            <img
+              src="/logo.png"
+              alt="SpareFind"
+              className="h-9 w-9 rounded-lg bg-white/95 object-contain p-0.5"
+            />
             <span className="tracking-tight">SpareFind</span>
           </Link>
 

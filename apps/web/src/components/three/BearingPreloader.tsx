@@ -121,8 +121,13 @@ export function BearingPreloader() {
     >
       <div ref={mountRef} className="pointer-events-none fixed inset-0" />
       <div className="relative z-10 flex flex-col items-center">
-        <div className="font-mono text-xs font-semibold tracking-[0.28em] text-zinc-300">
-          SPAREFIND · HYPERLOCAL SPARES NETWORK
+        <div className="flex items-center gap-2.5 font-mono text-xs font-semibold tracking-[0.28em] text-zinc-300">
+          <img
+            src="/logo.png"
+            alt="SpareFind"
+            className="h-6 w-6 rounded bg-white/95 object-contain p-0.5"
+          />
+          <span>SPAREFIND · HYPERLOCAL SPARES NETWORK</span>
         </div>
         <div className="mt-3 h-1 w-64 overflow-hidden rounded-full bg-zinc-800">
           <div
