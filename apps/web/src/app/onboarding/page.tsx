@@ -2,14 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { MapPin } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
-
-const CLUSTER_PINS = [
-  { label: "Butibori MIDC", lat: 20.9225, lng: 78.9985 },
-  { label: "Hingna MIDC", lat: 21.1112, lng: 78.9834 },
-  { label: "MIHAN SEZ", lat: 21.0631, lng: 79.0543 },
-];
+import { OsmLocationPicker } from "@/components/OsmLocationPicker";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -164,66 +158,16 @@ export default function OnboardingPage() {
               />
             </div>
 
-            <div className="rounded-xl border border-white/10 bg-zinc-900/60 p-4">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-sm font-medium text-slate-100">
-                  <MapPin className="h-4 w-4 text-cyan-400" />
-                  Location Pin
-                </span>
-                <button
-                  type="button"
-                  onClick={handleUseGps}
-                  className="text-xs font-semibold text-cyan-300 hover:underline"
-                >
-                  Use Current GPS
-                </button>
-              </div>
-
-              <div className="mt-2 flex flex-wrap gap-2">
-                {CLUSTER_PINS.map((pin) => (
-                  <button
-                    key={pin.label}
-                    type="button"
-                    onClick={() => {
-                      setLatitude(String(pin.lat));
-                      setLongitude(String(pin.lng));
-                    }}
-                    className="rounded-md border border-white/10 bg-zinc-950/90 text-slate-100 px-2.5 py-1 text-xs text-slate-300 hover:border-cyan-400"
-                  >
-                    {pin.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs text-slate-400">
-                    Latitude
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    required
-                    value={latitude}
-                    onChange={(e) => setLatitude(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-white/15 bg-zinc-950/90 text-slate-100 px-2.5 py-1.5 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-slate-400">
-                    Longitude
-                  </label>
-                  <input
-                    type="number"
-                    step="any"
-                    required
-                    value={longitude}
-                    onChange={(e) => setLongitude(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-white/15 bg-zinc-950/90 text-slate-100 px-2.5 py-1.5 text-xs"
-                  />
-                </div>
-              </div>
-            </div>
+            <OsmLocationPicker
+              latitude={Number(latitude)}
+              longitude={Number(longitude)}
+              label="Pin Organization Location (OpenStreetMap)"
+              onChange={(lat, lng, addr) => {
+                setLatitude(String(lat));
+                setLongitude(String(lng));
+                if (addr && !address.trim()) setAddress(addr);
+              }}
+            />
 
             <button
               type="submit"

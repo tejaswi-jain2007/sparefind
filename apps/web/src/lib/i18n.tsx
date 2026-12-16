@@ -104,7 +104,7 @@ const TRANSLATIONS: Record<Lang, Translations> = {
       title3: "Restart the line.",
       subtitle:
         "A single bearing, sensor, or valve shouldn't halt production for days. SpareFind bridges breakdown-hit factories with verified dealers within 5 km — directly on WhatsApp.",
-      ctaWa: "Try WhatsApp Bot Live",
+      ctaWa: "Become an Emergency Supplier Now",
       ctaWeb: "Raise Web Request",
       stat1Label: "WhatsApp intake",
       stat2Label: "Hyperlocal alert",
@@ -180,7 +180,7 @@ const TRANSLATIONS: Record<Lang, Translations> = {
       title3: "लाइन फिर से शुरू करें।",
       subtitle:
         "एक बेयरिंग, सेंसर या वाल्व की वजह से फैक्ट्री कई दिनों तक बंद नहीं होनी चाहिए। SpareFind 5 किमी के अंदर वेरिफाइड डीलरों को सीधे WhatsApp पर जोड़ता है।",
-      ctaWa: "WhatsApp बॉट लाइव चलाएं",
+      ctaWa: "अभी इमरजेंसी सप्लायर बनें",
       ctaWeb: "वेब रिक्वेस्ट डालें",
       stat1Label: "WhatsApp रिक्वेस्ट",
       stat2Label: "लोकल अलर्ट",
@@ -256,7 +256,7 @@ const TRANSLATIONS: Record<Lang, Translations> = {
       title3: "मशीन पुन्हा सुरू करा.",
       subtitle:
         "एका बेअरिंग, सेन्सर किंवा व्हॉल्व्हमुळे कारखाना दिवसभर बंद राहू नये. SpareFind ५ किमी परिसरातील सत्यापित डीलर्सना थेट WhatsApp वर जोडते.",
-      ctaWa: "WhatsApp बॉट लाइव्ह वापरा",
+      ctaWa: "आता इमर्जन्सी सप्लायर बना",
       ctaWeb: "वेब विनंती पाठवा",
       stat1Label: "WhatsApp नोंदणी",
       stat2Label: "परिसर अलर्ट",
@@ -332,7 +332,7 @@ const TRANSLATIONS: Record<Lang, Translations> = {
       title3: "લાઇન ફરી શરૂ કરો.",
       subtitle:
         "એક બેરિંગ, સેન્સર કે વાલ્વને કારણે ફેક્ટરી દિવસો સુધી બંધ ન રહેવી જોઈએ. SpareFind ૫ કિમીની અંદર વેરિફાઇડ ડીલરોને સીધા WhatsApp પર જોડે છે.",
-      ctaWa: "WhatsApp બોટ લાઇવ જુઓ",
+      ctaWa: "હમણાં જ ઇમરજન્સી સપ્લાયર બનો",
       ctaWeb: "વેબ વિનંતી મૂકો",
       stat1Label: "WhatsApp એન્ટ્રી",
       stat2Label: "લોકલ એલર્ટ",

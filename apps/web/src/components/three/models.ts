@@ -313,3 +313,121 @@ export function createWrench(mats: IndustrialMaterials) {
 
   return { root };
 }
+
+/**
+ * Builds a 3D Industrial Diesel Generator with skid base, engine block,
+ * spinning flywheel, control panel, and vertical exhaust chimney.
+ */
+export function createGenerator(mats: IndustrialMaterials) {
+  const root = new THREE.Group();
+
+  // Heavy skid base frame + 4 anti-vibration rubber feet
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(3.2, 0.24, 1.8),
+    mats.darkSteel
+  );
+  base.position.y = -0.95;
+  root.add(base);
+
+  const footGeo = new THREE.CylinderGeometry(0.16, 0.18, 0.14, 16);
+  for (const [fx, fz] of [
+    [-1.3, -0.7],
+    [1.3, -0.7],
+    [-1.3, 0.7],
+    [1.3, 0.7],
+  ]) {
+    const foot = new THREE.Mesh(footGeo, mats.darkSteel);
+    foot.position.set(fx, -1.12, fz);
+    root.add(foot);
+  }
+
+  // Main brushed silver generator housing + alternator cylinder
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(2.3, 1.32, 1.42),
+    mats.chrome
+  );
+  body.position.set(0.15, -0.15, 0);
+  root.add(body);
+
+  const alternator = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.58, 0.58, 0.85, 28),
+    mats.darkSteel
+  );
+  alternator.rotation.z = Math.PI / 2;
+  alternator.position.set(-1.1, -0.18, 0);
+  root.add(alternator);
+
+  // Top canopy cap
+  const topCap = new THREE.Mesh(
+    new THREE.BoxGeometry(2.8, 0.16, 1.55),
+    mats.darkSteel
+  );
+  topCap.position.y = 0.58;
+  root.add(topCap);
+
+  // Side cooling louvers (4 dark steel slats)
+  for (let i = 0; i < 4; i++) {
+    const louver = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.1, 1.5),
+      mats.darkSteel
+    );
+    louver.position.set(-0.45, -0.45 + i * 0.22, 0);
+    root.add(louver);
+  }
+
+  // Control panel + glowing power indicator on right side
+  const panel = new THREE.Mesh(
+    new THREE.BoxGeometry(0.65, 0.75, 1.48),
+    mats.darkSteel
+  );
+  panel.position.set(0.75, -0.08, 0);
+  root.add(panel);
+
+  const led = new THREE.Mesh(
+    new THREE.SphereGeometry(0.08, 16, 16),
+    mats.amberAccent
+  );
+  led.position.set(0.75, 0.15, 0.76);
+  root.add(led);
+
+  // Spinning front flywheel / cooling fan
+  const flywheel = new THREE.Group();
+  const wheelRing = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.45, 0.45, 0.16, 24),
+    mats.brass
+  );
+  wheelRing.rotation.z = Math.PI / 2;
+  flywheel.add(wheelRing);
+
+  for (let i = 0; i < 4; i++) {
+    const blade = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, 0.78, 0.08),
+      mats.darkSteel
+    );
+    blade.rotation.x = (i / 4) * Math.PI;
+    flywheel.add(blade);
+  }
+  flywheel.position.set(-1.55, -0.18, 0);
+  root.add(flywheel);
+
+  // Vertical exhaust chimney pipe
+  const pipe = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.11, 0.14, 1.05, 20),
+    mats.chrome
+  );
+  pipe.position.set(-0.75, 1.15, -0.25);
+  root.add(pipe);
+
+  const muffler = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.18, 0.38, 20),
+    mats.darkSteel
+  );
+  muffler.position.set(-0.75, 0.88, -0.25);
+  root.add(muffler);
+
+  return {
+    root,
+    flywheel,
+    exhaustTip: new THREE.Vector3(-0.75, 1.72, -0.25),
+  };
+}

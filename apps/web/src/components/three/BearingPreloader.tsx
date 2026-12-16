@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { Volume2, VolumeX } from "lucide-react";
 import {
   createIndustrialMaterials,
   createNutAndBolt,
@@ -11,11 +12,44 @@ import {
 
 export function BearingPreloader() {
   const mountRef = useRef<HTMLDivElement>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const stoppedRef = useRef(false);
   const [progress, setProgress] = useState(0);
   const [fading, setFading] = useState(false);
   const [done, setDone] = useState(false);
+  const [soundReady, setSoundReady] = useState(false);
 
   useEffect(() => {
+    const audio = new Audio("/ratchet.mp3");
+    audio.loop = true;
+    audio.volume = 0.75;
+    audioRef.current = audio;
+
+    const stopAudio = () => {
+      stoppedRef.current = true;
+      audio.loop = false;
+      audio.pause();
+      audio.currentTime = 0;
+      window.removeEventListener("pointerdown", tryPlay);
+    };
+
+    const tryPlay = async () => {
+      if (stoppedRef.current) return;
+      try {
+        await audio.play();
+        if (stoppedRef.current) {
+          stopAudio();
+          return;
+        }
+        setSoundReady(true);
+      } catch {
+        // Browser blocked autoplay until first user gesture
+      }
+    };
+
+    void tryPlay();
+    window.addEventListener("pointerdown", tryPlay, { once: true });
+
     const start = performance.now();
     const duration = 6000; // 6 seconds loading screen
     let rafId = 0;
@@ -26,6 +60,7 @@ export function BearingPreloader() {
       if (p < 100) {
         rafId = requestAnimationFrame(tickProgress);
       } else {
+        stopAudio();
         setFading(true);
         setTimeout(() => setDone(true), 500);
       }
@@ -33,7 +68,12 @@ export function BearingPreloader() {
     rafId = requestAnimationFrame(tickProgress);
 
     const container = mountRef.current;
-    if (!container) return () => cancelAnimationFrame(rafId);
+    if (!container) {
+      return () => {
+        cancelAnimationFrame(rafId);
+        stopAudio();
+      };
+    }
 
     const width = window.innerWidth;
     const height = window.innerHeight;
@@ -102,6 +142,7 @@ export function BearingPreloader() {
     return () => {
       cancelAnimationFrame(rafId);
       cancelAnimationFrame(animId);
+      stopAudio();
       window.removeEventListener("resize", onResize);
       pmrem.dispose();
       renderer.dispose();
@@ -115,7 +156,14 @@ export function BearingPreloader() {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-end bg-black pb-16 text-white transition-opacity duration-500 ${
+      onClick={() => {
+        if (stoppedRef.current || fading) return;
+        const audio = audioRef.current;
+        if (audio && audio.paused) {
+          void audio.play().then(() => setSoundReady(true)).catch(() => {});
+        }
+      }}
+      className={`fixed inset-0 z-50 flex cursor-pointer flex-col items-center justify-end bg-black pb-14 text-white transition-opacity duration-500 ${
         fading ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
@@ -135,8 +183,19 @@ export function BearingPreloader() {
             style={{ width: `${progress}%` }}
           />
         </div>
-        <div className="mt-2 font-mono text-xs text-zinc-500">
-          LOCKING TORQUE · {progress}%
+        <div className="mt-2 flex items-center gap-3 font-mono text-xs text-zinc-400">
+          <span>LOCKING TORQUE · {progress}%</span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-zinc-950 px-2.5 py-0.5 text-[10px] text-cyan-300">
+            {soundReady ? (
+              <>
+                <Volume2 className="h-3 w-3" /> Ratchet Audio
+              </>
+            ) : (
+              <>
+                <VolumeX className="h-3 w-3" /> Tap for Ratchet Sound
+              </>
+            )}
+          </span>
         </div>
       </div>
     </div>

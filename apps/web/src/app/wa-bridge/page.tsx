@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { useLang } from "@/lib/i18n";
+import { GeneratorPreloader } from "@/components/three/GeneratorPreloader";
 
 interface ChatMsg {
   sender: "user" | "bot";
@@ -191,6 +192,7 @@ export default function WaBridgePage() {
 
   return (
     <div className="min-h-screen bg-transparent text-zinc-100">
+      <GeneratorPreloader />
       <Navbar />
 
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">

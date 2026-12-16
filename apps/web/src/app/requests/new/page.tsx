@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2, ImagePlus, AlertTriangle } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { OsmLocationPicker } from "@/components/OsmLocationPicker";
 
 interface LineItemDraft {
   rawPartNumber: string;
@@ -19,6 +20,8 @@ export default function NewRequestPage() {
     "BREAKDOWN"
   );
   const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [latitude, setLatitude] = useState(22.6258);
+  const [longitude, setLongitude] = useState(75.8035);
   const [contactPhone, setContactPhone] = useState("");
   const [items, setItems] = useState<LineItemDraft[]>([
     { rawPartNumber: "", description: "", quantity: 1, photoUrl: null },
@@ -69,6 +72,8 @@ export default function NewRequestPage() {
           machineName,
           urgency,
           deliveryAddress,
+          latitude,
+          longitude,
           contactPhone: contactPhone || undefined,
           items: items.map((it) => ({
             rawPartNumber: it.rawPartNumber,
@@ -217,12 +222,23 @@ export default function NewRequestPage() {
                 <textarea
                   required
                   rows={2}
-                  placeholder="Plot no., MIDC Area, Nagpur"
+                  placeholder="Plot no., Industrial Area"
                   value={deliveryAddress}
                   onChange={(e) => setDeliveryAddress(e.target.value)}
                   className="mt-1 w-full rounded-lg border border-white/15 px-3 py-2 text-sm"
                 />
               </div>
+
+              <OsmLocationPicker
+                latitude={latitude}
+                longitude={longitude}
+                label="Pin Breakdown / Delivery Location (OpenStreetMap)"
+                onChange={(lat, lng, addr) => {
+                  setLatitude(lat);
+                  setLongitude(lng);
+                  if (addr && !deliveryAddress.trim()) setDeliveryAddress(addr);
+                }}
+              />
 
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
