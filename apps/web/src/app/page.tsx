@@ -1,10 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  BookOpen,
   MessageSquare,
   Radar,
   ShieldCheck,
@@ -16,72 +14,22 @@ import {
 import { BearingPreloader } from "@/components/three/BearingPreloader";
 import { ScrollStage3D } from "@/components/three/ScrollStage3D";
 import { useLang } from "@/lib/i18n";
-import { LangSwitcher } from "@/components/LangSwitcher";
-import { GuideModal } from "@/components/GuideModal";
+import { Navbar } from "@/components/Navbar";
 
 export default function HomePage() {
   const { t } = useLang();
-  const [guideOpen, setGuideOpen] = useState(false);
 
   return (
     <div className="relative min-h-screen overflow-x-hidden bg-black text-zinc-100">
       <BearingPreloader />
       <ScrollStage3D />
 
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-30 border-b border-zinc-900 bg-black/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3.5 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5 font-bold text-white">
-            <img
-              src="/logo.png"
-              alt="SpareFind"
-              className="h-9 w-9 rounded-lg bg-white/95 object-contain p-0.5"
-            />
-            <span className="tracking-tight">SpareFind</span>
-          </Link>
-
-          <nav className="flex flex-wrap items-center gap-2 text-xs font-medium sm:gap-3 sm:text-sm">
-            <Link
-              href="/wa-bridge"
-              className="rounded-lg bg-emerald-500/15 px-3 py-1.5 text-emerald-300 ring-1 ring-emerald-500/30 hover:bg-emerald-500/25"
-            >
-              {t.nav.waBridge}
-            </Link>
-            <button
-              type="button"
-              onClick={() => setGuideOpen(true)}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-zinc-950 px-3 py-1.5 text-zinc-200 hover:border-cyan-400 hover:text-white"
-            >
-              <BookOpen className="h-3.5 w-3.5 text-cyan-400" />
-              {t.nav.guide}
-            </button>
-            <Link
-              href="/seller/dashboard"
-              className="hidden text-zinc-300 hover:text-white sm:inline"
-            >
-              {t.nav.supplier}
-            </Link>
-            <Link
-              href="/ops/requests"
-              className="hidden text-zinc-300 hover:text-white sm:inline"
-            >
-              {t.nav.queue}
-            </Link>
-            <LangSwitcher />
-            <Link
-              href="/login"
-              className="rounded-lg bg-cyan-400 px-3.5 py-1.5 font-semibold text-black hover:bg-cyan-300"
-            >
-              {t.nav.login}
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <Navbar />
 
       <main className="relative z-10">
         {/* SECTION 1: HERO (3D Bearing on Right) */}
-        <section className="mx-auto flex min-h-[78vh] max-w-6xl items-center px-4 py-12 sm:min-h-[90vh] sm:px-6 sm:py-16">
-          <div className="max-w-xl">
+        <section className="mx-auto flex min-h-[78vh] max-w-6xl items-center px-4 py-10 sm:min-h-[90vh] sm:px-6 sm:py-16">
+          <div className="max-w-xl rounded-3xl border border-white/10 bg-black/75 p-5 backdrop-blur-md md:border-none md:bg-transparent md:p-0 md:backdrop-blur-none">
             <span className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 font-mono text-[10px] font-semibold text-cyan-300 sm:px-3.5 sm:text-xs">
               <Zap className="h-3.5 w-3.5" />
               {t.hero.badge}
@@ -288,8 +236,6 @@ export default function HomePage() {
           </div>
         </section>
       </main>
-
-      <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
     </div>
   );
 }

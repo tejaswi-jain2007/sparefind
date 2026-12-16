@@ -93,15 +93,16 @@ export function ScrollStage3D() {
 
       const isMobile = window.innerWidth < 768;
       const offsetX = isMobile ? 0 : 2.35;
+      const mobileScale = isMobile ? 0.65 : 1;
 
       // Stage 1: Ball Bearing (0 -> 0.38)
-      const s1Scale = Math.max(0, 1 - Math.max(0, currentScroll - 0.25) * 4.5);
+      const s1Scale = Math.max(0, 1 - Math.max(0, currentScroll - 0.25) * 4.5) * mobileScale;
       bearing.root.scale.setScalar(Math.max(0.001, s1Scale));
       bearing.root.visible = s1Scale > 0.02;
       bearing.root.position.set(
         offsetX,
-        currentScroll * 2.5,
-        0
+        (isMobile ? -1.4 : 0) + currentScroll * 2.5,
+        isMobile ? -1.5 : 0
       );
       bearing.root.rotation.y += 0.008;
       bearing.root.rotation.x = Math.PI * 0.32 + currentScroll * 1.4 + mouseY * 0.2;
@@ -111,13 +112,13 @@ export function ScrollStage3D() {
       // Stage 2: Tightening Nut & Bolt (0.22 -> 0.72)
       const boltEnter = Math.min(1, Math.max(0, (currentScroll - 0.18) * 5));
       const boltExit = Math.max(0, 1 - Math.max(0, currentScroll - 0.58) * 5);
-      const s2Scale = Math.min(boltEnter, boltExit);
+      const s2Scale = Math.min(boltEnter, boltExit) * mobileScale;
       bolt.root.scale.setScalar(Math.max(0.001, s2Scale));
       bolt.root.visible = s2Scale > 0.02;
       bolt.root.position.set(
         isMobile ? 0 : -offsetX,
         (currentScroll - 0.42) * -1.8,
-        0
+        isMobile ? -1.5 : 0
       );
       bolt.root.rotation.y = currentScroll * 4.5 + mouseX * 0.25;
       // Tighten the hex nut up the threads as user scrolls!
@@ -126,10 +127,14 @@ export function ScrollStage3D() {
       bolt.nutGroup.rotation.y = tightenProgress * Math.PI * 10;
 
       // Stage 3: Precision Spur Gear (0.55 -> 1.0)
-      const s3Scale = Math.min(1, Math.max(0, (currentScroll - 0.52) * 4.5));
+      const s3Scale = Math.min(1, Math.max(0, (currentScroll - 0.52) * 4.5)) * mobileScale;
       gear.root.scale.setScalar(Math.max(0.001, s3Scale));
       gear.root.visible = s3Scale > 0.02;
-      gear.root.position.set(offsetX, (1 - currentScroll) * -1.2, 0);
+      gear.root.position.set(
+        offsetX,
+        (1 - currentScroll) * -1.2,
+        isMobile ? -1.5 : 0
+      );
       gear.root.rotation.z = -currentScroll * Math.PI * 3;
       gear.root.rotation.y = 0.35 + mouseX * 0.25;
       gear.root.rotation.x = mouseY * 0.2;
@@ -154,7 +159,7 @@ export function ScrollStage3D() {
   return (
     <div
       ref={mountRef}
-      className="pointer-events-none fixed inset-0 z-0 opacity-90"
+      className="pointer-events-none fixed inset-0 z-0 opacity-35 md:opacity-90"
       aria-hidden="true"
     />
   );

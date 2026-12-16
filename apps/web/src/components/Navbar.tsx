@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BookOpen, LogIn, LogOut, Menu, ShieldCheck, X } from "lucide-react";
+import {
+  BookOpen,
+  ChevronDown,
+  LogIn,
+  LogOut,
+  Menu,
+  X,
+} from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import { LangSwitcher } from "@/components/LangSwitcher";
 import { GuideModal } from "@/components/GuideModal";
@@ -29,6 +36,7 @@ export function Navbar() {
   const [loaded, setLoaded] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [portalsOpen, setPortalsOpen] = useState(false);
 
   useEffect(() => {
     fetch("/api/auth/me")
@@ -54,13 +62,23 @@ export function Navbar() {
     user &&
     ["DEALER", "REPAIR_SHOP", "FACTORY"].includes(user.organization.type);
 
+  const portalLinks = [
+    ...(user ? [{ href: "/requests/new", label: t.nav.newRequest }] : []),
+    ...(isSeller ? [{ href: "/seller/dashboard", label: t.nav.supplier }] : []),
+    ...(isSeller ? [{ href: "/seller/inventory", label: t.nav.inventory }] : []),
+    ...(user ? [{ href: "/ops/requests", label: t.nav.queue }] : []),
+    ...(user ? [{ href: "/ops/orders", label: t.nav.orders }] : []),
+    ...(isAdmin ? [{ href: "/ops/analytics", label: "Analytics" }] : []),
+    ...(isAdmin ? [{ href: "/admin/sellers", label: t.nav.sellers }] : []),
+  ];
+
   const navLink = (href: string, label: string, accent = false) => {
     const active = pathname === href || pathname?.startsWith(`${href}/`);
     return (
       <Link
         href={href}
         onClick={() => setMobileOpen(false)}
-        className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition sm:text-sm ${
+        className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
           accent
             ? "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30 hover:bg-emerald-500/25"
             : active
@@ -76,65 +94,79 @@ export function Navbar() {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-white/10 bg-black/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
-          <Link href="/" className="flex items-center gap-2 font-bold text-white">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          {/* Left: Brand */}
+          <Link
+            href="/"
+            className="flex shrink-0 items-center gap-2 font-bold text-white"
+          >
             <img
               src="/logo.png"
               alt="SpareFind"
-              className="h-8 w-8 rounded-lg bg-white/95 object-contain p-0.5 sm:h-9 sm:w-9"
+              className="h-8 w-8 rounded-lg bg-white/95 object-contain p-0.5"
             />
             <span className="tracking-tight">SpareFind</span>
           </Link>
 
-          {/* Desktop Nav */}
-          <nav className="hidden flex-wrap items-center gap-1.5 md:flex lg:gap-2">
+          {/* Center & Right Desktop (Single clean row, zero wrap) */}
+          <nav className="hidden items-center gap-2 md:flex">
             {navLink("/wa-bridge", t.nav.waBridge, true)}
             {navLink("/wa-login", "WA Login")}
 
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-zinc-950 px-2.5 py-1.5 text-xs font-semibold text-zinc-200 hover:border-cyan-400 hover:text-white sm:text-sm"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-zinc-950 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:border-cyan-400 hover:text-white"
             >
               <BookOpen className="h-3.5 w-3.5 text-cyan-400" />
               {t.nav.guide}
             </button>
 
-            {user && navLink("/requests/new", t.nav.newRequest)}
-            {isSeller && navLink("/seller/dashboard", t.nav.supplier)}
-            {isSeller && navLink("/seller/inventory", t.nav.inventory)}
-            {user && navLink("/ops/requests", t.nav.queue)}
-            {user && navLink("/ops/orders", t.nav.orders)}
-            {isAdmin && navLink("/ops/analytics", "Analytics")}
-            {isAdmin && (
-              <Link
-                href="/admin/sellers"
-                className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition sm:text-sm ${
-                  pathname === "/admin/sellers"
-                    ? "bg-cyan-400/15 text-cyan-300 ring-1 ring-cyan-400/30"
-                    : "text-zinc-300 hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" />
-                {t.nav.sellers}
-              </Link>
+            {portalLinks.length > 0 && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setPortalsOpen((v) => !v)}
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-white/15 bg-zinc-950 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:border-cyan-400 hover:text-white"
+                >
+                  Portals
+                  <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
+                </button>
+                {portalsOpen && (
+                  <div
+                    onMouseLeave={() => setPortalsOpen(false)}
+                    className="absolute right-0 mt-2 w-48 rounded-xl border border-white/15 bg-zinc-950 p-1.5 shadow-2xl"
+                  >
+                    {portalLinks.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setPortalsOpen(false)}
+                        className={`block rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                          pathname === item.href
+                            ? "bg-cyan-400/15 text-cyan-300"
+                            : "text-zinc-300 hover:bg-white/5 hover:text-white"
+                        }`}
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
 
             <LangSwitcher />
 
             {loaded && user ? (
-              <div className="ml-1 flex items-center gap-2 border-l border-white/10 pl-3">
-                <div className="hidden text-right lg:block">
-                  <div className="text-xs font-semibold text-white">
-                    {user.organization.name}
-                  </div>
-                  <div className="text-[11px] text-zinc-400">
-                    {user.name} · {user.role}
-                  </div>
-                </div>
+              <div className="ml-1 flex items-center gap-2 border-l border-white/10 pl-2.5">
+                <span className="max-w-[130px] truncate text-xs font-semibold text-zinc-200">
+                  {user.organization.name}
+                </span>
                 <button
                   onClick={handleLogout}
-                  className="flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-white/5 hover:text-white"
+                  title={t.nav.logout}
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-white/15 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:border-red-400/50 hover:text-white"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span>{t.nav.logout}</span>
@@ -143,7 +175,7 @@ export function Navbar() {
             ) : loaded ? (
               <Link
                 href="/login"
-                className="ml-1 flex items-center gap-1.5 rounded-lg bg-cyan-400 px-3.5 py-1.5 text-xs font-semibold text-black hover:bg-cyan-300 sm:text-sm"
+                className="ml-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-cyan-400 px-3.5 py-1.5 text-xs font-bold text-black hover:bg-cyan-300"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 {t.nav.login}
@@ -176,18 +208,25 @@ export function Navbar() {
         {/* Mobile Drawer */}
         {mobileOpen && (
           <div className="border-t border-white/10 bg-zinc-950/95 px-4 py-4 md:hidden">
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5">
               {navLink("/wa-login", "WA Login (QR)")}
-              {user && navLink("/requests/new", t.nav.newRequest)}
-              {isSeller && navLink("/seller/dashboard", t.nav.supplier)}
-              {isSeller && navLink("/seller/inventory", t.nav.inventory)}
-              {user && navLink("/ops/requests", t.nav.queue)}
-              {user && navLink("/ops/orders", t.nav.orders)}
-              {isAdmin && navLink("/ops/analytics", "Analytics")}
-              {isAdmin && navLink("/admin/sellers", t.nav.sellers)}
+              {portalLinks.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`rounded-lg px-3 py-2 text-xs font-semibold ${
+                    pathname === item.href
+                      ? "bg-cyan-400/15 text-cyan-300"
+                      : "text-zinc-300 hover:bg-white/5"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
               <LangSwitcher />
               {loaded && user ? (
                 <button
