@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Truck } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { DeliveryPhotoUpload } from "@/components/DeliveryPhotoUpload";
 
 interface OrderRow {
   id: string;
@@ -118,6 +119,22 @@ export default function OrdersPage() {
                       Seller: {o.quote.match.sellerOrg.name}
                     </div>
                   </div>
+
+                  {o.status === "DISPATCHED" && (
+                    <DeliveryPhotoUpload
+                      key={`delivery-${o.id}`}
+                      orderId={o.id}
+                      onDeliveryConfirmed={() => {
+                        setOrders((prev) =>
+                          prev.map((ord) =>
+                            ord.id === o.id
+                              ? { ...ord, status: "DELIVERED" }
+                              : ord
+                          )
+                        );
+                      }}
+                    />
+                  )}
 
                   <div className="flex flex-wrap gap-2">
                     <select

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Upload, Plus, RefreshCw, Package } from "lucide-react";
+import { CheckCircle2, Upload, Plus, RefreshCw, Package, ImagePlus } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { OCRUpload } from "@/components/OCRUpload";
 
 interface InventoryItem {
   id: string;
@@ -55,6 +56,30 @@ export default function SellerInventoryPage() {
     errors: Array<{ row: number; error: string }>;
     duplicatesInFile: Array<{ row: number; partNumber: string }>;
   } | null>(null);
+
+  // OCR upload state
+  const [ocrItems, setOcrItems] = useState<Array<{
+    id: string;
+    partNumber: string;
+    name: string;
+    quantity: number;
+    status: string;
+    ocrConfidence: number;
+  }>>([]);
+  const [showOcr, setShowOcr] = useState(false);
+
+  function handleOcrItemsCreated(items: Array<{
+    id: string;
+    partNumber: string;
+    name: string;
+    quantity: number;
+    status: string;
+    ocrConfidence: number;
+  }>) {
+    setOcrItems(items);
+    setShowOcr(false);
+    loadInventory();
+  }
 
   async function loadInventory() {
     setLoading(true);
@@ -378,6 +403,44 @@ export default function SellerInventoryPage() {
                     ))}
                   </div>
                 )}
+              </div>
+            )}
+          </div>
+
+          {/* OCR Photo-to-Stock */}
+          <div className="rounded-2xl border border-white/10 bg-zinc-950/90 text-slate-100 p-5 shadow-sm">
+            <h2 className="flex items-center gap-1.5 text-base font-semibold text-white">
+              <ImagePlus className="h-4 w-4 text-cyan-400" />
+              Photo-to-Stock (OCR)
+            </h2>
+            <p className="mt-1 text-xs text-slate-400">
+              Snap a photo of your handwritten stock register or parts shelf.
+              AI reads part numbers and adds them to inventory.
+            </p>
+            <button
+              onClick={() => setShowOcr(true)}
+              className="mt-4 flex w-full items-center justify-center rounded-lg border-2 border-dashed border-cyan-400/50 bg-cyan-500/10 p-4 text-center hover:border-cyan-400 hover:bg-cyan-500/20 transition-colors"
+            >
+              <ImagePlus className="h-5 w-5 text-cyan-400 mr-2" />
+              <span className="text-sm font-semibold text-cyan-300">Upload Stock Photo for OCR</span>
+            </button>
+
+            {showOcr && (
+              <OCRUpload
+                key="ocr-upload"
+                onItemsParsed={handleOcrItemsCreated}
+                className="mt-4"
+              />
+            )}
+
+            {ocrItems.length > 0 && (
+              <div className="mt-4 rounded-lg bg-emerald-50/20 border border-emerald-500/30 p-3 text-sm">
+                <div className="font-semibold text-emerald-400 mb-1">
+                  OCR Imported {ocrItems.length} item(s)
+                </div>
+                <div className="text-xs text-emerald-200">
+                  {ocrItems.map((i) => `â€¢ ${i.partNumber} ${i.name} (${i.quantity} pcs)`).join("   ")}
+                </div>
               </div>
             )}
           </div>

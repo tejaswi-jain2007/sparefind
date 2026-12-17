@@ -1,10 +1,23 @@
 import { PrismaClient, OrgType, UserRole, PartCondition, InventoryStatus } from "@prisma/client";
 import { normalizePartNumber } from "@sparefind/shared";
+import { DEFAULT_ZONES } from "@sparefind/shared";
 
 const prisma = new PrismaClient();
 
 async function main() {
   console.log("Seeding SpareFind Nagpur pilot database...");
+
+  // 0. Seed industrial zones (MIDC Hingna, MIDC Butibori, MIHAN SEZ)
+  const zones = [];
+  for (const z of DEFAULT_ZONES) {
+    const record = await prisma.zone.upsert({
+      where: { code: z.code },
+      update: z,
+      create: z,
+    });
+    zones.push(record);
+  }
+  console.log(`Seeded ${zones.length} industrial zones.`);
 
   // 1. Seed 5 organizations (Butibori MIDC, Hingna MIDC, MIHAN, Nagpur)
   const orgsData = [
@@ -60,12 +73,24 @@ async function main() {
     },
   ];
 
+  // Assign zones to organizations based on proximity
+  const orgZoneMap: Record<string, string> = {
+    "+919822001001": "MIDC-BUTIBORI", // Vidarbha Precision Fabricators - Butibori
+    "+919822001002": "MIDC-HINGNA", // Nagpur Agro & Packaging - Hingna
+    "+919822002001": "MIDC-BUTIBORI", // Salim Bearings - Butibori
+    "+919822002002": "MIDC-HINGNA", // Mahalaxmi Spares - Hingna
+    "+919822000001": "MIHAN-SEZ", // SpareFind Operations Hub - MIHAN
+  };
+
+  // Map zone codes to their UUIDs
+  const zoneIdByCode = new Map(zones.map((z) => [z.code, z.id]));
+
   const orgs = [];
   for (const org of orgsData) {
     const record = await prisma.organization.upsert({
       where: { phone: org.phone },
-      update: org,
-      create: org,
+      update: { ...org, zoneId: zoneIdByCode.get(orgZoneMap[org.phone]) },
+      create: { ...org, zoneId: zoneIdByCode.get(orgZoneMap[org.phone]) },
     });
     orgs.push(record);
   }

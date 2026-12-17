@@ -6,12 +6,12 @@ import {
   Store,
   Package,
   MapPin,
-  CheckCircle2,
   Send,
   Sparkles,
   RefreshCw,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
+import { VerifiedBadge } from "@/components/VerifiedBadge";
 
 interface SellerOrg {
   id: string;
@@ -167,12 +167,9 @@ export default function SupplierDashboardPage() {
                 <span className="text-lg font-bold text-white">
                   {org.name}
                 </span>
-                {org.verified ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Verified
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                <VerifiedBadge verified={org.verified} size="sm" />
+                {!org.verified && (
+                  <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ml-1">
                     Pending Verification
                   </span>
                 )}

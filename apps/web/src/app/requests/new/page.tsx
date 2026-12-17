@@ -31,7 +31,9 @@ export default function NewRequestPage() {
   const [createdReq, setCreatedReq] = useState<{
     id: string;
     requestNumber: string;
+    sos?: boolean;
   } | null>(null);
+  const [sosMode, setSosMode] = useState(false);
 
   async function handlePhotoUpload(index: number, file: File) {
     setItems((prev) =>
@@ -65,23 +67,30 @@ export default function NewRequestPage() {
     setError(null);
     setSubmitting(true);
     try {
-      const res = await fetch("/api/requests", {
+      const endpoint = sosMode ? "/api/requests/sos" : "/api/requests";
+      const body = {
+        machineName,
+        urgency: sosMode ? "BREAKDOWN" : urgency,
+        deliveryAddress,
+        contactPhone: contactPhone || undefined,
+        items: items.map((it) => ({
+          rawPartNumber: it.rawPartNumber,
+          description: it.description,
+          quantity: Number(it.quantity),
+          photoUrl: it.photoUrl,
+        })),
+      };
+
+      const bodyWithCoords = {
+        ...body,
+        latitude,
+        longitude,
+      };
+
+      const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          machineName,
-          urgency,
-          deliveryAddress,
-          latitude,
-          longitude,
-          contactPhone: contactPhone || undefined,
-          items: items.map((it) => ({
-            rawPartNumber: it.rawPartNumber,
-            description: it.description,
-            quantity: Number(it.quantity),
-            photoUrl: it.photoUrl,
-          })),
-        }),
+        body: JSON.stringify(bodyWithCoords),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -90,7 +99,7 @@ export default function NewRequestPage() {
         );
         return;
       }
-      setCreatedReq(data.request);
+      setCreatedReq({ ...data.request, sos: data.sos });
     } catch {
       setError("Network error while creating request");
     } finally {
@@ -121,17 +130,33 @@ export default function NewRequestPage() {
           )}
 
           {createdReq ? (
-            <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
-              <div className="text-sm font-semibold text-emerald-700">
-                Request Created
-              </div>
-              <div className="mt-1 font-mono text-2xl font-bold text-white">
-                {createdReq.requestNumber}
-              </div>
-              <p className="mt-2 text-sm text-slate-300">
-                SpareFind Ops has received your request and is checking nearby
-                verified dealers.
-              </p>
+            <div className="mt-6 rounded-xl p-6 text-center">
+              {createdReq.sos ? (
+                <div className="rounded-xl border border-red-500/30 bg-red-50 p-6 text-center">
+                  <div className="text-sm font-bold text-red-700 mb-2">
+                    🚨 SOS LINE DOWN BROADCAST SENT
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-bold text-white">
+                    {createdReq.requestNumber}
+                  </div>
+                  <p className="mt-2 text-sm text-red-600">
+                    Alerts sent to nearby dealers via WhatsApp + SMS
+                  </p>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
+                  <div className="text-sm font-semibold text-emerald-700">
+                    Request Created
+                  </div>
+                  <div className="mt-1 font-mono text-2xl font-bold text-white">
+                    {createdReq.requestNumber}
+                  </div>
+                  <p className="mt-2 text-sm text-slate-300">
+                    SpareFind Ops has received your request and is checking nearby
+                    verified dealers.
+                  </p>
+                </div>
+              )}
               <div className="mt-4 flex justify-center gap-3">
                 <Link
                   href={`/ops/requests/${createdReq.id}`}
@@ -186,6 +211,28 @@ export default function NewRequestPage() {
                       {u.label}
                     </button>
                   ))}
+                </div>
+              </div>
+
+              {/* SOS Line Down Toggle */}
+              <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 mb-4">
+                <div className="flex items-center gap-3">
+                  <input
+                    id="sos-mode"
+                    type="checkbox"
+                    checked={sosMode}
+                    onChange={(e) => setSosMode(e.target.checked)}
+                    className="w-4 h-4 text-red-600 bg-red-500/10 border-red-500 rounded focus:ring-red-500"
+                  />
+                  <label htmlFor="sos-mode" className="flex flex-col cursor-pointer">
+                    <span className="flex items-center gap-1 text-sm font-semibold text-white">
+                      <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                      LINE DOWN - SOS BROADCAST
+                    </span>
+                    <span className="text-xs text-red-300 mt-0.5">
+                      Broadcasts to all verified suppliers within 5 km + SMS alerts
+                    </span>
+                  </label>
                 </div>
               </div>
 

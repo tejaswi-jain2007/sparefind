@@ -93,6 +93,39 @@ enum NotificationStatus {
   FAILED
 }
 
+enum DeliveryStatus {
+  PENDING
+  DISPATCHED
+  IN_TRANSIT
+  DELIVERED
+  RETURNED
+  FAILED
+}
+
+model Zone {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  code        String   @unique
+  latitude    Decimal  @db.Decimal(10, 7)
+  longitude   Decimal  @db.Decimal(10, 7)
+  radiusKm    Decimal  @default(10) @db.Decimal(8, 2)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  organizations Organization[]
+  @@map("zones")
+}
+
+model SmsLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  to        String
+  message   String
+  status    String   @default("SENT")
+  provider  String?  @default("mock")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@map("sms_logs")
+}
+
 model Organization {
   id         String   @id @default(uuid()) @db.Uuid
   name       String
@@ -103,12 +136,14 @@ model Organization {
   longitude  Decimal? @db.Decimal(10, 7)
   gstNumber  String?  @map("gst_number")
   verified   Boolean  @default(false)
+  zoneId     String?  @map("zone_id") @db.Uuid
   createdAt  DateTime @default(now()) @map("created_at")
 
   users         User[]
   inventory     Inventory[]
   buyerRequests Request[]   @relation("BuyerRequests")
   sellerMatches Match[]     @relation("SellerMatches")
+  zone          Zone?       @relation(fields: [zoneId], references: [id])
 
   @@map("organizations")
 }
@@ -173,6 +208,8 @@ model Request {
   contactPhone    String        @map("contact_phone")
   machineName     String        @map("machine_name")
   urgency         Urgency
+  isSos           Boolean       @default(false) @map("is_sos")
+  sosBroadcastedAt DateTime?    @map("sos_broadcasted_at")
   deliveryAddress String        @map("delivery_address")
   latitude        Decimal?      @db.Decimal(10, 7)
   longitude       Decimal?      @db.Decimal(10, 7)
@@ -184,6 +221,7 @@ model Request {
 
   @@index([status])
   @@index([buyerOrgId])
+  @@index([isSos])
   @@map("requests")
 }
 
@@ -249,7 +287,12 @@ model Order {
   status        OrderStatus   @default(CONFIRMED)
   paymentStatus PaymentStatus @default(PENDING) @map("payment_status")
   trackingNote  String?       @map("tracking_note")
-  createdAt     DateTime      @default(now()) @map("created_at")
+  deliveryPhotoUrl String?   @map("delivery_photo_url")
+  deliveryStatus  DeliveryStatus @default(PENDING) @map("delivery_status")
+  meetPointLat    Decimal?    @map("meet_point_lat") @db.Decimal(10, 7)
+  meetPointLng    Decimal?    @map("meet_point_lng") @db.Decimal(10, 7)
+  deliveredAt     DateTime?   @map("delivered_at")
+  createdAt       DateTime    @default(now()) @map("created_at")
 
   quote Quote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
 
