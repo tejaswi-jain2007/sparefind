@@ -238,4 +238,4 @@ Sign in at **`/login`** (the 6-digit dev OTP is displayed right on screen when `
 
 ## License
 
-Built by **Tejaswi Jain**.
+Built by **Tejaswi Jain & Yashraj Singh Chouhan**.
