@@ -1,7 +1,7 @@
 # Technical Requirements Document (TRD)
 ## SpareFind — System Architecture & Engineering Specification
 
-**Version:** 1.0  
+**Version:** 2.0  
 **Repository:** https://github.com/tejaswi-jain2007/sparefind
 
 ---
@@ -30,8 +30,9 @@ sparefind/
 
 | Component | Implementation |
 |---|---|
-| **Frontend** | Next.js 15 (App Router), React 19, Tailwind CSS v4, Three.js (`WebGL`), Lucide Icons |
-| **API Layer** | Next.js Route Handlers with `zod` schema validation |
+| **Frontend** | Next.js 15 (App Router), React 19, Tailwind CSS v4, Three.js (`WebGL`), Leaflet, Lucide Icons |
+| **API Layer** | Next.js Route Handlers with `zod` schema validation + Server-Sent Events (`/api/war-room/stream`) |
+| **AI Layer** | Groq SDK (`groq-sdk`): Vision (`llama-4-scout`), Voice (`whisper-large-v3-turbo`), Equivalents & NLU (`llama-3.3-70b-versatile`) + Tesseract.js OCR fallback |
 | **Auth** | `jose` HS256 JWT (`sf_access_token` 15m + `sf_refresh_token` 7d HTTP-only cookies & Bearer header) |
 | **Database** | PostgreSQL 16+ with Prisma ORM v6 |
 | **WhatsApp** | `@whiskeysockets/baileys` v7 (`@s.whatsapp.net` + `@lid` / `remoteJidAlt` support), Express, `qrcode` |
@@ -42,7 +43,7 @@ sparefind/
 
 ## 3. Database Schema (`packages/db/prisma/schema.prisma`)
 
-13 PostgreSQL tables:
+15 PostgreSQL tables (including `zones` and `sms_logs` for industrial clusters and SOS SMS fallback):
 - **`organizations`**: `id`, `name`, `type` (`FACTORY | DEALER | REPAIR_SHOP | ADMIN`), `phone` (unique), `address`, `latitude`, `longitude`, `gst_number`, `verified`, `created_at`
 - **`users`**: `id`, `organization_id`, `name`, `phone` (unique), `role` (`OWNER | MAINTENANCE | OPS | SALES | ADMIN | SUPER_ADMIN`)
 - **`parts`**: `id`, `part_number` (normalized unique), `name`, `brand`, `category`, `aliases[]`
@@ -85,8 +86,17 @@ Uppercases input, strips leading known brand prefixes (`SKF`, `FAG`, `NTN`, `NSK
 - **Requests & Matching:** `GET/POST /api/requests`, `GET /api/requests/:id`, `PATCH /api/requests/:id/status`, `GET/POST /api/requests/:id/matches`, `PATCH /api/matches/:id`
 - **Quotes & Orders:** `POST /api/quotes`, `POST /api/quotes/:id/send`, `POST /api/quotes/:id/accept`, `GET /api/orders`, `PATCH /api/orders/:id/status`
 - **Supplier Portal:** `GET /api/seller/requests`, `POST /api/seller/requests/:id/respond`, `POST /api/seller/seed-sample-parts`
-- **WhatsApp Bridge:** `POST /api/wa/incoming`, `POST /api/wa/simulate`, `GET/POST /api/wa/status`, `POST /api/wa/send`, `POST /api/wa/reconnect`
+- **AI Multimodal & Equivalents:** `POST /api/ai/identify-part`, `POST /api/ai/voice-sos`, `POST /api/ai/equivalents`
+- **Live War Room (SSE):** `GET /api/war-room/stream`
+- **WhatsApp Bridge:** `POST /api/wa/incoming` (Groq NLU + Vision + deterministic fallback), `POST /api/wa/simulate`, `GET/POST /api/wa/status`, `POST /api/wa/send`, `POST /api/wa/reconnect`
 - **Analytics:** `GET /api/analytics/summary`, `GET /api/analytics/parts/top`, `GET /api/analytics/sla`
+
+---
+
+## 6. Local Environment & Database Reliability
+
+- `apps/web/next.config.ts` automatically loads the monorepo root `.env` (`DATABASE_URL`, `GROQ_API_KEY`, `JWT_SECRET`, etc.) so `pnpm dev:web` works from any directory.
+- `start-web.ps1` checks port `5432` and auto-starts Docker Compose or local Scoop PostgreSQL before launching `pnpm dev:web`.
 
 ---
 

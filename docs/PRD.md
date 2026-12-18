@@ -1,7 +1,7 @@
 # Product Requirements Document (PRD)
 ## SpareFind — Hyperlocal Emergency Spare Parts Network
 
-**Version:** 1.0 (MVP)  
+**Version:** 2.0 (AI-Powered Hackathon Edition)  
 **Owner:** Tejaswi Jain  
 **Repository:** https://github.com/tejaswi-jain2007/sparefind
 
@@ -36,7 +36,6 @@ A single bearing, sensor, belt, or valve can stop an entire production line. The
 - No full ERP or accounting system.
 - No automated online payments or escrow (offline / COD tracked manually in MVP).
 - No native Play Store / App Store mobile app.
-- No AI-based visual part recognition in v1.
 
 ---
 
@@ -76,10 +75,12 @@ A single bearing, sensor, belt, or valve can stop an entire production line. The
 ## 5. Functional Requirements Summary
 
 - **Auth & Onboarding (`FR-AUTH`):** Phone + 6-digit OTP (10m expiry, 60s resend cooldown), organization types (`FACTORY`, `DEALER`, `REPAIR_SHOP`, `ADMIN`), admin seller verification (`FR-AUTH-05`).
-- **Requests (`FR-REQ`):** Multi-line requests (`SF-YYYY-XXXX`), photo attachments, urgency levels, buyer cancellation before quote confirmation.
-- **Inventory (`FR-INV`):** Manual + Excel/CSV upload (<30s for 100 rows with row-level error reporting), normalized part numbers, freshness labels, bulk-zero & confirm-all.
-- **Matching (`FR-MATCH`):** Exact normalized match → alias/fuzzy fallback → Haversine radius filter → weighted score (`35%` freshness, `30%` distance, `20%` quantity, `15%` reliability).
-- **Quotes & Orders (`FR-QUOTE`):** 2-hour quote validity, idempotent order creation on `CONFIRM`, offline payment status (`PENDING`, `COD`, `PAID`), full audit logging.
+- **Requests & Multimodal AI Triage (`FR-REQ`, `FR-AI`):** Multi-line requests (`SF-YYYY-XXXX`), Line-Down SOS broadcast (WhatsApp + SMS), **Groq Vision Snap-to-Part** (photo → part number/specs/equivalents), **Groq Whisper Voice SOS** (Hindi/Marathi/Gujarati/Hinglish/English voice note → structured SOS), and **AI Cross-Reference Equivalents** with live nearby stock lookup.
+- **Inventory & AI Register OCR (`FR-INV`):** Manual + Excel/CSV upload (<30s for 100 rows) + **Groq Vision Photo-to-Stock OCR** (with Tesseract.js fallback), normalized part numbers, freshness labels, bulk-zero & confirm-all.
+- **Matching (`FR-MATCH`):** 4-tier matching: Exact normalized match → alias/fuzzy fallback → **AI Semantic Cross-Reference Equivalents** → Haversine radius filter → weighted score (`35%` freshness, `30%` distance, `20%` quantity, `15%` reliability).
+- **Agentic WhatsApp Bot (`FR-WA`):** Understands natural Hinglish/Hindi/English messages and part photos directly (fast-tracking SOS creation & 5 km broadcast) with deterministic menu fallback.
+- **Live Line-Down War Room (`FR-WAR`):** Real-time SSE dashboard (`/war-room`) featuring an expanding `5 km → 25 km` sonar radar, live `₹` downtime loss ticker & savings estimate, matched suppliers, and SMS broadcast feed.
+- **Quotes & Orders (`FR-QUOTE`):** 2-hour quote validity, idempotent order creation on `CONFIRM`, photo-on-delivery verification, offline payment status (`PENDING`, `COD`, `PAID`), full audit logging.
 - **Multi-Language & Accessibility:** Full UI support in **English, हिन्दी (Hindi), मराठी (Marathi), and ગુજરાતી (Gujarati)** plus an interactive **Guide** modal.
 
 ---
