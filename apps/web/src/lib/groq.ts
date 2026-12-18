@@ -4,7 +4,7 @@ import { z } from "zod";
 const DEFAULT_VISION_MODEL =
   process.env.GROQ_VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct";
 const DEFAULT_TEXT_MODEL =
-  process.env.GROQ_TEXT_MODEL || "llama-3.3-70b-versatile";
+  process.env.GROQ_TEXT_MODEL || "openai/gpt-oss-120b";
 const DEFAULT_WHISPER_MODEL =
   process.env.GROQ_WHISPER_MODEL || "whisper-large-v3-turbo";
 
@@ -61,40 +61,83 @@ export async function identifyPartFromImage(
     ? imageBase64
     : `data:${imageMime};base64,${imageBase64}`;
 
-  const completion = await groq.chat.completions.create({
-    model: DEFAULT_VISION_MODEL,
-    temperature: 0.1,
-    max_tokens: 700,
-    response_format: { type: "json_object" },
-    messages: [
-      {
-        role: "system",
-        content:
-          "You are an expert industrial maintenance engineer and spare-parts cataloguer for Indian MSME factories (bearings, motors, belts, seals, valves, relays, CNC/hydraulic parts). Analyze the photo of a spare part, nameplate, or damaged component and return ONLY valid JSON with keys: partNumber (string, best OEM/standard code or 'UNKNOWN'), partName (string), brand (string|null), category (string), specs (string|null, e.g. dimensions/voltage/rating), machineHint (string|null), equivalents (string[] of 2-5 cross-brand equivalent part numbers like FAG/NSK/NTN/SKF), confidence (0..1 number), reasoning (short 1-sentence explanation).",
-      },
-      {
-        role: "user",
-        content: [
-          {
-            type: "text",
-            text: "Identify this industrial spare part, extract any visible part number or nameplate specs, and suggest cross-brand equivalents.",
-          },
-          {
-            type: "image_url",
-            image_url: { url: dataUrl },
-          },
-        ],
-      },
-    ],
-  });
+  try {
+    const completion = await groq.chat.completions.create({
+      model: DEFAULT_VISION_MODEL,
+      temperature: 0.1,
+      max_tokens: 700,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are an expert industrial maintenance engineer and spare-parts cataloguer for Indian MSME factories (bearings, motors, belts, seals, valves, relays, CNC/hydraulic parts). Analyze the photo of a spare part, nameplate, or damaged component and return ONLY valid JSON with keys: partNumber (string, best OEM/standard code or 'UNKNOWN'), partName (string), brand (string|null), category (string), specs (string|null, e.g. dimensions/voltage/rating), machineHint (string|null), equivalents (string[] of 2-5 cross-brand equivalent part numbers like FAG/NSK/NTN/SKF), confidence (0..1 number), reasoning (short 1-sentence explanation).",
+        },
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: "Identify this industrial spare part, extract any visible part number or nameplate specs, and suggest cross-brand equivalents.",
+            },
+            {
+              type: "image_url",
+              image_url: { url: dataUrl },
+            },
+          ],
+        },
+      ],
+    });
 
-  const raw = completion.choices[0]?.message?.content ?? "{}";
-  const parsed = PartIdentificationSchema.parse(extractJsonObject(raw));
-  return {
-    ...parsed,
-    model: DEFAULT_VISION_MODEL,
-    latencyMs: Date.now() - started,
-  };
+    const raw = completion.choices[0]?.message?.content ?? "{}";
+    const parsed = PartIdentificationSchema.parse(extractJsonObject(raw));
+    return {
+      ...parsed,
+      model: DEFAULT_VISION_MODEL,
+      latencyMs: Date.now() - started,
+    };
+  } catch (visionErr) {
+    // Fallback: Tesseract OCR -> Groq Text LLM structured identification
+    const { createWorker } = await import("tesseract.js");
+    const worker = await createWorker("eng");
+    const imgBuf = Buffer.from(
+      imageBase64.replace(/^data:image\/\w+;base64,/, ""),
+      "base64"
+    );
+    const { data: ocrResult } = await worker.recognize(imgBuf);
+    await worker.terminate();
+
+    const ocrText = (ocrResult.text || "").trim();
+    if (!ocrText) {
+      throw visionErr;
+    }
+
+    const completion = await groq.chat.completions.create({
+      model: DEFAULT_TEXT_MODEL,
+      temperature: 0.1,
+      max_tokens: 700,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content:
+            "You are an expert industrial spare-parts engineer. Given OCR text read from a spare part, label, or nameplate, return ONLY valid JSON with keys: partNumber (string or 'UNKNOWN'), partName (string), brand (string|null), category (string), specs (string|null), machineHint (string|null), equivalents (string[] of 2-5 cross-brand equivalents), confidence (0..1 number), reasoning (short 1-sentence explanation).",
+        },
+        {
+          role: "user",
+          content: `OCR text from spare part photo:\n"""${ocrText.slice(0, 1500)}"""`,
+        },
+      ],
+    });
+
+    const raw = completion.choices[0]?.message?.content ?? "{}";
+    const parsed = PartIdentificationSchema.parse(extractJsonObject(raw));
+    return {
+      ...parsed,
+      model: `tesseract+${DEFAULT_TEXT_MODEL}`,
+      latencyMs: Date.now() - started,
+    };
+  }
 }
 
 const RegisterRowSchema = z.object({
