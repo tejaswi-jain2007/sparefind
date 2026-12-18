@@ -75,6 +75,20 @@ export async function POST(req: Request) {
     });
   } catch (error) {
     console.error("OTP send error:", error);
+    const msg = error instanceof Error ? error.message : String(error);
+    const isDbError =
+      msg.includes("Can't reach database server") ||
+      msg.includes("Environment variable not found: DATABASE_URL") ||
+      msg.includes("P1001");
+    if (isDbError) {
+      return NextResponse.json(
+        {
+          error:
+            "Database unavailable. Start PostgreSQL (docker compose up -d or pg_ctl start) and run pnpm db:push && pnpm db:seed.",
+        },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       { error: "Failed to send OTP" },
       { status: 500 }

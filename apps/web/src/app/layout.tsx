@@ -14,11 +14,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-black text-zinc-100 antialiased">
+    <html lang="en" className="dark" suppressHydrationWarning>
+      <body
+        className="min-h-screen bg-black text-zinc-100 antialiased"
+        suppressHydrationWarning
+      >
         <LanguageProvider>
           <AmbientMechanical3D />
-          <div className="relative z-10">{children}</div>
+          <div className="relative z-10" suppressHydrationWarning>
+            {children}
+          </div>
         </LanguageProvider>
       </body>
     </html>

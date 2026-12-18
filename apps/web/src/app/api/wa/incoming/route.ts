@@ -20,6 +20,11 @@ import {
   broadcastRequestToSellers,
   handleSellerYesReply,
 } from "@/lib/wa-bridge";
+import {
+  identifyPartFromImage,
+  isGroqConfigured,
+  parseWhatsAppIntent,
+} from "@/lib/groq";
 
 const incomingSchema = z.object({
   from: z.string().min(8),
@@ -316,25 +321,161 @@ export async function POST(req: Request) {
           : "Aapki koi active request nahi mili. Nayi request ke liye 1 bhejein.",
       });
     }
+
+    // Agentic Groq AI NLU + Vision for natural WhatsApp messages
+    const isMenuGreeting = ["HI", "HELLO", "NAMASTE", "MENU", "START", ""].includes(upper);
+    if (isGroqConfigured() && (!isMenuGreeting || parsedBody.imageBase64)) {
+      try {
+        let aiPart: string | null = null;
+        let aiDesc: string | null = null;
+        let aiQty = 1;
+        let aiMachine: string | null = null;
+        let aiAddress: string | null = null;
+        let aiEquivs: string[] = [];
+
+        if (parsedBody.imageBase64) {
+          const vision = await identifyPartFromImage(
+            parsedBody.imageBase64,
+            parsedBody.imageMime ?? "image/jpeg"
+          );
+          if (vision.partNumber !== "UNKNOWN") {
+            aiPart = vision.partNumber;
+          } else {
+            aiPart = vision.partName;
+          }
+          aiDesc = [vision.partName, vision.brand, vision.specs]
+            .filter(Boolean)
+            .join(" · ");
+          aiMachine = vision.machineHint ?? null;
+          aiEquivs = vision.equivalents ?? [];
+        }
+
+        if (text.length > 2) {
+          const nlu = await parseWhatsAppIntent(text);
+          if (nlu.intent === "STATUS_CHECK") {
+            const latestReq = await prisma.request.findFirst({
+              where: { contactPhone: phone },
+              orderBy: { createdAt: "desc" },
+            });
+            return NextResponse.json({
+              reply: latestReq
+                ? `Latest request ${latestReq.requestNumber}: Status ${latestReq.status}.`
+                : "Aapki koi active request nahi mili. Part number ya photo bhejein.",
+            });
+          }
+          if (nlu.rawPartNumber) aiPart = nlu.rawPartNumber;
+          if (nlu.description) aiDesc = aiDesc ?? nlu.description;
+          if (nlu.quantity) aiQty = nlu.quantity;
+          if (nlu.machineName) aiMachine = nlu.machineName;
+          if (nlu.deliveryAddress) aiAddress = nlu.deliveryAddress;
+          if (nlu.equivalents?.length) aiEquivs = nlu.equivalents;
+        }
+
+        if (aiPart) {
+          const nextDraft: BuyerDraft = {
+            rawPartNumber: aiPart,
+            description: aiDesc || aiPart,
+            photoUrl: uploadedPhotoUrl ?? null,
+            quantity: aiQty,
+            machineName: aiMachine || "General Machine",
+            deliveryAddress: aiAddress || undefined,
+          };
+
+          const eqText =
+            aiEquivs.length > 0
+              ? `\nEquivalents: ${aiEquivs.slice(0, 3).join(", ")}`
+              : "";
+
+          if (aiAddress) {
+            // Fast-track: create request and broadcast immediately!
+            const org = await ensureBuyerOrg(phone);
+            const normalized = normalizePartNumber(aiPart);
+            const part = normalized
+              ? await prisma.part.findUnique({ where: { partNumber: normalized } })
+              : null;
+
+            const created = await prisma.request.create({
+              data: {
+                requestNumber: await generateRequestNumber(prisma),
+                buyerOrgId: org.id,
+                machineName: nextDraft.machineName!,
+                urgency: Urgency.BREAKDOWN,
+                deliveryAddress: aiAddress,
+                contactPhone: phone,
+                status: RequestStatus.OPEN,
+                items: {
+                  create: {
+                    partId: part?.id ?? null,
+                    rawPartNumber: aiPart,
+                    description: nextDraft.description || aiPart,
+                    quantity: aiQty,
+                    photoUrl: uploadedPhotoUrl ?? null,
+                  },
+                },
+              },
+            });
+            const matches = await broadcastRequestToSellers(created.id, 5);
+            return NextResponse.json({
+              reply: `AI SOS Created: *${created.requestNumber}*\nPart: ${aiPart} (${aiQty} pcs)${eqText}\n5 km ke andar *${matches.notifiedCount}* verified suppliers ko alert bhej diya gaya hai!`,
+            });
+          }
+
+          await prisma.waSession.update({
+            where: { phone },
+            data: { state: "AWAIT_LOCATION", draftPayload: nextDraft as object },
+          });
+          return NextResponse.json({
+            reply: `AI ne part pehchana: *${aiPart}* (${aiQty} pcs, ${nextDraft.machineName})${eqText}\nAb apna factory location ya plot address bhejein (e.g. MIDC Hingna Plot 14).`,
+          });
+        }
+      } catch (aiErr) {
+        console.warn("WhatsApp Groq AI fallback to menu:", aiErr);
+      }
+    }
+
     return NextResponse.json({
       reply:
-        "Namaste! Part chahiye?\n1 - New request\n2 - Order status\n(Dealers: STOCK bhejein)",
+        "Namaste! Part chahiye?\n1 - New request\n2 - Order status\n(Ya seedha part photo / Hinglish message bhejein! Dealers: STOCK bhejein)",
     });
   }
 
   if (session.state === "AWAIT_PART") {
-    const partText = text || "Photo attached";
+    let partText = text || "Photo attached";
+    let aiDesc = partText;
+    if (parsedBody.imageBase64 && isGroqConfigured()) {
+      try {
+        const vision = await identifyPartFromImage(
+          parsedBody.imageBase64,
+          parsedBody.imageMime ?? "image/jpeg"
+        );
+        if (vision.partNumber !== "UNKNOWN") {
+          partText = vision.partNumber;
+        } else {
+          partText = vision.partName;
+        }
+        aiDesc = [vision.partName, vision.brand, vision.specs]
+          .filter(Boolean)
+          .join(" · ");
+      } catch {
+        // fallback to text
+      }
+    }
     const nextDraft: BuyerDraft = {
       ...draft,
       rawPartNumber: partText,
-      description: partText,
+      description: aiDesc,
       photoUrl: uploadedPhotoUrl ?? draft.photoUrl ?? null,
     };
     await prisma.waSession.update({
       where: { phone },
       data: { state: "AWAIT_QTY", draftPayload: nextDraft as object },
     });
-    return NextResponse.json({ reply: "Kitne pieces chahiye?" });
+    return NextResponse.json({
+      reply:
+        partText !== "Photo attached"
+          ? `Part detected: *${partText}*. Kitne pieces chahiye?`
+          : "Kitne pieces chahiye?",
+    });
   }
 
   if (session.state === "AWAIT_QTY") {

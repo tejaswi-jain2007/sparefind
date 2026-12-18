@@ -20,6 +20,7 @@ export function OCRUpload({ onItemsParsed, className }: OCRUploadProps) {
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [parsedItems, setParsedItems] = useState<OCRInventoryItem[]>([]);
+  const [engine, setEngine] = useState<"groq-vision" | "tesseract" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const handleImageSelected = useCallback(
@@ -54,6 +55,7 @@ export function OCRUpload({ onItemsParsed, className }: OCRUploadProps) {
         }
 
         const data = await res.json();
+        setEngine(data.engine || "tesseract");
         setParsedItems(data.parsedItems || []);
         onItemsParsed(data.createdInventory || []);
       } catch (err) {
@@ -80,8 +82,12 @@ export function OCRUpload({ onItemsParsed, className }: OCRUploadProps) {
           </svg>
         </div>
         <h3 className="font-semibold text-zinc-100">Photo-to-Stock (OCR)</h3>
-        <span className="ml-auto text-xs text-zinc-400 bg-zinc-800 px-2 py-1 rounded">
-          AI-powered
+        <span className="ml-auto text-xs text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 px-2 py-1 rounded">
+          {engine === "groq-vision"
+            ? "Groq Vision AI"
+            : engine === "tesseract"
+            ? "Tesseract Fallback"
+            : "Groq Vision + OCR"}
         </span>
       </div>
 

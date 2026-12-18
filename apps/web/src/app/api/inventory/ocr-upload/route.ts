@@ -6,8 +6,8 @@ import { randomUUID } from "node:crypto";
 import { PartCondition, InventoryStatus, prisma } from "@sparefind/db";
 import { normalizePartNumber } from "@sparefind/shared";
 import { getSession } from "@/lib/auth";
-import { findOrCreatePart } from "@/lib/inventory";
-import { deriveInventoryStatus } from "@/lib/inventory";
+import { findOrCreatePart, deriveInventoryStatus } from "@/lib/inventory";
+import { extractStockRegisterFromImage, isGroqConfigured } from "@/lib/groq";
 
 const ocrUploadSchema = z.object({
   imageBase64: z.string().min(1),
@@ -46,57 +46,86 @@ export async function POST(req: Request) {
     await writeFile(filePath, Buffer.from(imageBase64, "base64"));
     const photoUrl = `/api/uploads/${filename}`;
 
-    // Run OCR using Tesseract.js
-    const { createWorker } = await import("tesseract.js");
-    const worker = await createWorker("eng");
-    const { data: ocrResult } = await worker.recognize(filePath);
-    await worker.terminate();
-
-    const ocrText = ocrResult.text || "";
-    const lines = ocrText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-
-    // Parse OCR results for part number, quantity, description
-    // Heuristic: look for alphanumeric codes (part numbers) and numbers (quantities)
+    // Parse OCR results: prefer Groq Vision AI when configured, fall back to Tesseract.js
     const parsedItems: Array<{
       rawPartNumber: string;
       description: string;
+      brand?: string | null;
+      category?: string | null;
+      unitPrice?: number | null;
       quantity: number;
       confidence: number;
     }> = [];
+    let ocrText = "";
+    let engine: "groq-vision" | "tesseract" = "tesseract";
 
-    for (const line of lines) {
-      // Skip very short lines
-      if (line.length < 3) continue;
-
-      // Try to find a part number pattern (alphanumeric with dashes/slashes)
-      const partMatch = line.match(/([A-Z]{2,}[- ]?\d{3,}[A-Z0-9-]*)/i);
-      const qtyMatch = line.match(/(\d{1,4})\s*(pcs|pieces|qty|nos|no\.|units)?/i);
-
-      if (partMatch) {
-        const rawPartNumber = partMatch[1].trim();
-        const normalized = normalizePartNumber(rawPartNumber);
-        const quantity = qtyMatch ? Math.min(Math.max(Number(qtyMatch[1]), 1), 10000) : 1;
-        const description = line.replace(partMatch[0], "").replace(qtyMatch?.[0] || "", "").trim() || rawPartNumber;
-
-        if (normalized) {
-          parsedItems.push({
-            rawPartNumber,
-            description,
-            quantity,
-            confidence: 0.85, // OCR confidence estimate
-          });
+    if (isGroqConfigured()) {
+      try {
+        const groqResult = await extractStockRegisterFromImage(
+          imageBase64,
+          imageMime ?? "image/jpeg"
+        );
+        if (groqResult.items.length > 0) {
+          engine = "groq-vision";
+          for (const it of groqResult.items) {
+            parsedItems.push({
+              rawPartNumber: it.rawPartNumber.trim(),
+              description: it.description.trim() || it.rawPartNumber.trim(),
+              brand: it.brand ?? null,
+              category: it.category ?? null,
+              unitPrice: it.unitPrice ?? null,
+              quantity: it.quantity,
+              confidence: it.confidence,
+            });
+          }
+          ocrText = groqResult.items
+            .map((i) => `${i.rawPartNumber} | ${i.description} | qty ${i.quantity}`)
+            .join("\n");
         }
+      } catch (groqErr) {
+        console.warn("Groq Vision OCR failed, falling back to Tesseract:", groqErr);
       }
     }
 
-    // If no structured items found, create one item from the full text
-    if (parsedItems.length === 0 && ocrText.trim().length > 0) {
-      parsedItems.push({
-        rawPartNumber: ocrText.trim().slice(0, 120),
-        description: ocrText.trim().slice(0, 300),
-        quantity: 1,
-        confidence: 0.5,
-      });
+    if (parsedItems.length === 0) {
+      const { createWorker } = await import("tesseract.js");
+      const worker = await createWorker("eng");
+      const { data: ocrResult } = await worker.recognize(filePath);
+      await worker.terminate();
+
+      ocrText = ocrResult.text || "";
+      const lines = ocrText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+      for (const line of lines) {
+        if (line.length < 3) continue;
+        const partMatch = line.match(/([A-Z]{2,}[- ]?\d{3,}[A-Z0-9-]*)/i);
+        const qtyMatch = line.match(/(\d{1,4})\s*(pcs|pieces|qty|nos|no\.|units)?/i);
+
+        if (partMatch) {
+          const rawPartNumber = partMatch[1].trim();
+          const normalized = normalizePartNumber(rawPartNumber);
+          const quantity = qtyMatch ? Math.min(Math.max(Number(qtyMatch[1]), 1), 10000) : 1;
+          const description = line.replace(partMatch[0], "").replace(qtyMatch?.[0] || "", "").trim() || rawPartNumber;
+
+          if (normalized) {
+            parsedItems.push({
+              rawPartNumber,
+              description,
+              quantity,
+              confidence: 0.85,
+            });
+          }
+        }
+      }
+
+      if (parsedItems.length === 0 && ocrText.trim().length > 0) {
+        parsedItems.push({
+          rawPartNumber: ocrText.trim().slice(0, 120),
+          description: ocrText.trim().slice(0, 300),
+          quantity: 1,
+          confidence: 0.5,
+        });
+      }
     }
 
     // Create inventory items
@@ -108,8 +137,8 @@ export async function POST(req: Request) {
         const p = await findOrCreatePart(tx, {
           rawPartNumber: item.rawPartNumber,
           description: item.description,
-          brand: null,
-          category: null,
+          brand: item.brand ?? null,
+          category: item.category ?? null,
         });
 
         const inventory = await tx.inventory.upsert({
@@ -122,7 +151,7 @@ export async function POST(req: Request) {
           update: {
             quantity: item.quantity,
             condition: PartCondition.NEW,
-            unitPrice: null,
+            unitPrice: item.unitPrice ?? null,
             locationInShop: null,
             lastConfirmedAt: now,
             status: deriveInventoryStatus(item.quantity),
@@ -132,7 +161,7 @@ export async function POST(req: Request) {
             partId: p.id,
             quantity: item.quantity,
             condition: PartCondition.NEW,
-            unitPrice: null,
+            unitPrice: item.unitPrice ?? null,
             locationInShop: null,
             lastConfirmedAt: now,
             status: deriveInventoryStatus(item.quantity),
@@ -164,6 +193,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       ok: true,
+      engine,
       photoUrl,
       ocrText,
       parsedItems,

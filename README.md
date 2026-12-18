@@ -170,7 +170,8 @@ Sign in at **`/login`** (the 6-digit dev OTP is displayed right on screen when `
 | `/supplier/join` | Supplier onboarding with zone selection |
 | `/seller/dashboard` | Supplier Dashboard (live nearby requests + 1-click WhatsApp reply) |
 | `/seller/inventory` | Manual stock entry, Excel/CSV bulk upload, **Photo-to-Stock OCR** & freshness tracking |
-| `/requests/new` | Buyer emergency spare request form with photo upload + **SOS toggle** |
+| `/requests/new` | Buyer emergency spare request form with **Groq AI Snap-to-Part**, **Voice SOS**, **AI Equivalents**, & **SOS toggle** |
+| `/war-room` | **Live Line-Down War Room** (SSE real-time radar, ₹ downtime cost ticker & SMS/WhatsApp feed) |
 | `/ops/requests` | Ops request queue with urgency sorting & SLA breach flags |
 | `/ops/orders` | Order & delivery status tracker + **Photo-on-Delivery** |
 | `/ops/analytics` | Funnel metrics, SLA breaches, top parts & CSV export |
@@ -201,9 +202,30 @@ Sign in at **`/login`** (the 6-digit dev OTP is displayed right on screen when `
 | `WA_WEBHOOK_SECRET` | `dev-webhook-secret-change-in-production` | HMAC webhook secret |
 | `STORAGE_PROVIDER` | `local` | `local` or `supabase` |
 | `UPLOAD_DIR` | `./uploads` | Upload directory |
+| `GROQ_API_KEY` | (optional) | Groq API key for Snap-to-Part Vision, Whisper Voice SOS, AI Equivalents & Agentic WhatsApp |
 | `TWILIO_ACCOUNT_SID` | (optional) | Twilio account SID for SMS |
 | `TWILIO_AUTH_TOKEN` | (optional) | Twilio auth token for SMS |
 | `TWILIO_FROM_NUMBER` | (optional) | Twilio from number for SMS |
+
+---
+
+## Troubleshooting (For Judges & Local Reviewers)
+
+### "Failed to send OTP" or `/api/health` shows `db: "disconnected"`
+1. **PostgreSQL is not running:**
+   * **Docker:** `docker compose up -d`
+   * **Windows (Scoop PostgreSQL):** Run `.\start-web.ps1` (auto-starts PostgreSQL on port `5432`) or manually start it:
+     ```powershell
+     pg_ctl -D "$env:USERPROFILE\scoop\persist\postgresql\data" -l "$env:USERPROFILE\scoop\persist\postgresql\data\logfile" start
+     ```
+   * **Hosted DB:** Set `DATABASE_URL` in `.env` to your Supabase/Neon PostgreSQL URL.
+2. **Schema not pushed / seeded yet:**
+   ```bash
+   pnpm db:generate
+   pnpm db:push
+   pnpm db:seed
+   ```
+3. **Verify connection:** Open `http://localhost:3000/api/health` — it should return `"status": "ok"` and `"db": "connected"`.
 
 ---
 

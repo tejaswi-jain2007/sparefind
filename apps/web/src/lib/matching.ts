@@ -5,6 +5,7 @@ import {
   haversineDistanceKm,
   normalizePartNumber,
 } from "@sparefind/shared";
+import { findSemanticPartEquivalents, isGroqConfigured } from "@/lib/groq";
 
 export interface MatchCandidate {
   inventoryId: string;
@@ -16,7 +17,8 @@ export interface MatchCandidate {
   unitPrice: number | null;
   freshnessLabel: ReturnType<typeof computeFreshnessLabel>;
   score: number;
-  matchType: "EXACT" | "ALIAS" | "FUZZY";
+  matchType: "EXACT" | "ALIAS" | "FUZZY" | "AI_EQUIVALENT";
+  equivalentNote?: string;
 }
 
 export async function findCandidatesForItem(params: {
@@ -47,7 +49,8 @@ export async function findCandidatesForItem(params: {
     },
   });
 
-  let matchType: "EXACT" | "ALIAS" | "FUZZY" = "EXACT";
+  let matchType: "EXACT" | "ALIAS" | "FUZZY" | "AI_EQUIVALENT" = "EXACT";
+  let equivalentMap = new Map<string, string>();
 
   // 2. Fallback: aliases or fuzzy substring match
   if (inventoryRows.length === 0 && normalized.length >= 3) {
@@ -83,6 +86,49 @@ export async function findCandidatesForItem(params: {
     }
   }
 
+  // 3. AI Semantic Cross-Reference Equivalents (Groq) when exact/alias/fuzzy yields nothing
+  if (inventoryRows.length === 0 && normalized.length >= 3 && isGroqConfigured()) {
+    try {
+      const aiEq = await findSemanticPartEquivalents(params.rawPartNumber);
+      const eqCodes = aiEq.equivalents
+        .map((e) => {
+          const code = normalizePartNumber(e.partNumber);
+          if (code.length >= 2) {
+            equivalentMap.set(
+              code,
+              `${e.partNumber} (${e.brand}) — ${e.matchReason}`
+            );
+          }
+          return code;
+        })
+        .filter((c) => c.length >= 2);
+
+      if (eqCodes.length > 0) {
+        matchType = "AI_EQUIVALENT";
+        inventoryRows = await prisma.inventory.findMany({
+          where: {
+            quantity: { gt: 0 },
+            status: { not: InventoryStatus.OUT },
+            organizationId: { not: params.buyerOrgId },
+            organization: { verified: true },
+            OR: eqCodes.map((code) => ({
+              part: {
+                partNumber: { contains: code, mode: "insensitive" },
+              },
+            })),
+          },
+          include: {
+            part: true,
+            organization: true,
+          },
+          take: 20,
+        });
+      }
+    } catch (err) {
+      console.warn("AI equivalent matching failed:", err);
+    }
+  }
+
   const candidates: MatchCandidate[] = [];
 
   for (const row of inventoryRows) {
@@ -115,6 +161,13 @@ export async function findCandidatesForItem(params: {
       sellerReliability: 0.85,
     });
 
+    const eqNote =
+      matchType === "AI_EQUIVALENT"
+        ? Array.from(equivalentMap.entries()).find(([code]) =>
+            row.part.partNumber.toUpperCase().includes(code.toUpperCase())
+          )?.[1]
+        : undefined;
+
     candidates.push({
       inventoryId: row.id,
       sellerOrgId: row.organizationId,
@@ -126,6 +179,7 @@ export async function findCandidatesForItem(params: {
       freshnessLabel,
       score: Number(score.toFixed(4)),
       matchType,
+      ...(eqNote ? { equivalentNote: eqNote } : {}),
     });
   }
 

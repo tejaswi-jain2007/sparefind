@@ -63,6 +63,7 @@ export function Navbar() {
     ["DEALER", "REPAIR_SHOP", "FACTORY"].includes(user.organization.type);
 
   const portalLinks = [
+    { href: "/war-room", label: "War Room" },
     ...(user ? [{ href: "/requests/new", label: t.nav.newRequest }] : []),
     ...(isSeller ? [{ href: "/seller/dashboard", label: t.nav.supplier }] : []),
     ...(isSeller ? [{ href: "/seller/inventory", label: t.nav.inventory }] : []),
@@ -121,40 +122,6 @@ export function Navbar() {
               <BookOpen className="h-3.5 w-3.5 text-cyan-400" />
               {t.nav.guide}
             </button>
-
-            {portalLinks.length > 0 && (
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setPortalsOpen((v) => !v)}
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-white/15 bg-zinc-950 px-3 py-1.5 text-xs font-semibold text-zinc-200 hover:border-cyan-400 hover:text-white"
-                >
-                  Portals
-                  <ChevronDown className="h-3.5 w-3.5 text-zinc-400" />
-                </button>
-                {portalsOpen && (
-                  <div
-                    onMouseLeave={() => setPortalsOpen(false)}
-                    className="absolute right-0 mt-2 w-48 rounded-xl border border-white/15 bg-zinc-950 p-1.5 shadow-2xl"
-                  >
-                    {portalLinks.map((item) => (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setPortalsOpen(false)}
-                        className={`block rounded-lg px-3 py-2 text-xs font-semibold transition ${
-                          pathname === item.href
-                            ? "bg-cyan-400/15 text-cyan-300"
-                            : "text-zinc-300 hover:bg-white/5 hover:text-white"
-                        }`}
-                      >
-                        {item.label}
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
 
             <LangSwitcher />
 

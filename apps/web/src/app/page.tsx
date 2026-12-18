@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  ChevronDown,
+  LayoutGrid,
   MessageSquare,
   Radar,
   ShieldCheck,
@@ -22,6 +24,7 @@ import { SpotlightCard } from "@/components/SpotlightCard";
 export default function HomePage() {
   const { t } = useLang();
   const [scrollPct, setScrollPct] = useState(0);
+  const [portalsOpen, setPortalsOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
@@ -114,6 +117,43 @@ export default function HomePage() {
                 {t.hero.ctaWeb}
                 <ArrowRight className="h-4 w-4" />
               </Link>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setPortalsOpen((v) => !v)}
+                  className="inline-flex items-center gap-2 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-5 py-3 text-sm font-semibold text-cyan-200 transition hover:border-cyan-400 hover:bg-cyan-500/20"
+                >
+                  <LayoutGrid className="h-4 w-4 text-cyan-400" />
+                  Portals
+                  <ChevronDown className="h-4 w-4 text-cyan-400" />
+                </button>
+                {portalsOpen && (
+                  <div
+                    onMouseLeave={() => setPortalsOpen(false)}
+                    className="absolute left-0 z-40 mt-2 w-56 rounded-xl border border-white/15 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-md"
+                  >
+                    {[
+                      { href: "/war-room", label: "Live War Room (SSE Radar)" },
+                      { href: "/requests/new", label: t.nav.newRequest },
+                      { href: "/seller/dashboard", label: t.nav.supplier },
+                      { href: "/seller/inventory", label: t.nav.inventory },
+                      { href: "/ops/requests", label: t.nav.queue },
+                      { href: "/ops/orders", label: t.nav.orders },
+                      { href: "/ops/analytics", label: "Analytics" },
+                      { href: "/admin/sellers", label: t.nav.sellers },
+                    ].map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setPortalsOpen(false)}
+                        className="block rounded-lg px-3 py-2 text-xs font-semibold text-zinc-200 transition hover:bg-cyan-500/15 hover:text-cyan-300"
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="mt-10 grid grid-cols-3 gap-4 border-t border-white/10 pt-6">
