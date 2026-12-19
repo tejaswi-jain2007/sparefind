@@ -7,3 +7,6 @@ uploads/
 .pgdata/
 apps/wa-service/auth_info/
 *.tsbuildinfo
+
+.vercel
+.env*

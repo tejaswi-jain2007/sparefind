@@ -27,6 +27,11 @@ if (fs.existsSync(rootEnvPath)) {
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@sparefind/shared", "@sparefind/db"],
+  outputFileTracingIncludes: {
+    "/api/**/*": [
+      "../../node_modules/.pnpm/@prisma+client*/node_modules/.prisma/client/**/*",
+    ],
+  },
 };
 
 export default nextConfig;

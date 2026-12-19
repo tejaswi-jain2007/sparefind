@@ -1,0 +1,5 @@
+{
+  "framework": "nextjs",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "cd ../.. && pnpm --filter @sparefind/shared build && pnpm --filter @sparefind/db generate && pnpm --filter @sparefind/db build && pnpm --filter @sparefind/web build"
+}

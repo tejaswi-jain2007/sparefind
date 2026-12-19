@@ -1,0 +1,15 @@
+node_modules
+.next
+.pgdata
+.env
+.env.*
+uploads
+apps/web/uploads
+apps/web/.next
+apps/web/.env
+apps/wa-service/auth_info
+apps/wa-service/dist
+packages/db/dist
+packages/shared/dist
+*.tsbuildinfo
+.git
