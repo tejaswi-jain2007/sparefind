@@ -10,7 +10,7 @@ import {
 const app = express();
 app.use(express.json());
 
-const PORT = Number(process.env.WA_PORT ?? 3001);
+const PORT = Number(process.env.WA_PORT ?? process.env.PORT ?? 3001);
 
 app.get("/api/wa/health", (_req, res) => {
   res.json({

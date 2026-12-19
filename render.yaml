@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: sparefind-wa-service
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter @sparefind/shared build && pnpm --filter @sparefind/wa-service build
+    startCommand: pnpm --filter @sparefind/wa-service start
+    healthCheckPath: /api/wa/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: WA_AUTO_START
+        value: "true"
+      - key: WEB_APP_URL
+        value: https://sparefind-eight.vercel.app
+      - key: WA_WEBHOOK_SECRET
+        sync: false
